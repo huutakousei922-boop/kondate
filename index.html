@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>家族の献立</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4f7942">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="献立">
+<style>
+  :root {
+    --primary: #4f7942;
+    --primary-light: #6a9e5c;
+    --primary-bg: #f0f7ee;
+    --accent: #e07b39;
+    --danger: #c0392b;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-400: #9ca3af;
+    --gray-600: #4b5563;
+    --gray-800: #1f2937;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 14px rgba(0,0,0,0.05);
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --tabbar: 58px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+    background: var(--gray-100); color: var(--gray-800);
+    font-size: 15px; line-height: 1.5;
+    padding-bottom: calc(var(--tabbar) + var(--sab) + 8px);
+    overscroll-behavior-y: none;
+  }
+
+  /* ===== APP BAR ===== */
+  .appbar {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--primary); color: #fff;
+    padding: calc(var(--sat) + 10px) 14px 10px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.18);
+  }
+  .appbar h1 { font-size: 1.05rem; font-weight: 700; flex: 1; }
+  .appbar .bar-btn {
+    background: rgba(255,255,255,0.18); border: none; color: #fff;
+    border-radius: 8px; padding: 7px 11px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  }
+  .appbar .bar-btn:active { background: rgba(255,255,255,0.32); }
+
+  /* ===== TAB BAR ===== */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+    display: flex; background: rgba(255,255,255,0.97);
+    backdrop-filter: blur(10px); border-top: 1px solid var(--gray-200);
+    padding-bottom: var(--sab);
+  }
+  .tabbar button {
+    flex: 1; border: none; background: none; cursor: pointer;
+    padding: 7px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    font-size: 0.66rem; font-weight: 600; color: var(--gray-400); font-family: inherit;
+  }
+  .tabbar button .ic { font-size: 1.3rem; line-height: 1.1; }
+  .tabbar button.active { color: var(--primary); }
+
+  /* ===== LAYOUT ===== */
+  .page { display: none; max-width: 1100px; margin: 0 auto; padding: 12px 10px 20px; }
+  .page.active { display: block; }
+  .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 12px; margin-bottom: 12px; }
+  .card-title { font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-bottom: 10px; }
+  .note { font-size: 0.78rem; color: var(--gray-600); background: var(--gray-50); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+
+  /* ===== BUTTONS / FORMS ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 10px 14px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 0.88rem; font-weight: 600; font-family: inherit; line-height: 1.2;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-ghost { background: var(--gray-100); color: var(--gray-600); }
+  .btn-danger { background: #fee2e2; color: var(--danger); }
+  .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+  .btn:active { opacity: 0.75; }
+  .btn:disabled { opacity: 0.5; }
+  .btn-block { width: 100%; }
+
+  label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--gray-600); margin-bottom: 4px; }
+  input[type=text], input[type=url], input[type=number], input[type=search], select, textarea {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--gray-200); border-radius: 10px;
+    font-size: 16px; /* iOSの自動ズーム防止 */ font-family: inherit; background: #fff; color: var(--gray-800);
+    -webkit-appearance: none; appearance: none;
+  }
+  select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%239ca3af' stroke-width='2' fill='none'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+  textarea { resize: vertical; min-height: 70px; }
+  .form-group { margin-bottom: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* ===== WEEK NAV ===== */
+  .week-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .week-bar .week-label { flex: 1; text-align: center; font-weight: 700; font-size: 0.95rem; }
+  .circle-btn { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--gray-200); background: #fff; font-size: 1.1rem; cursor: pointer; flex-shrink: 0; color: var(--gray-600); }
+
+  /* ===== CALENDAR ===== */
+  .calendar-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .day-card { background: #fff; border: 1.5px solid var(--gray-200); border-radius: var(--radius); padding: 10px; }
+  .day-card.today { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-bg); }
+  .day-head { display: flex; align-items: baseline; gap: 6px; font-size: 0.8rem; color: var(--gray-400); font-weight: 700; margin-bottom: 6px; }
+  .day-head .dnum { font-size: 1.05rem; color: var(--gray-800); }
+  .day-head .sun { color: #dc2626; } .day-head .sat { color: #2563eb; }
+  .day-head .today-chip { background: var(--primary); color: #fff; font-size: 0.66rem; padding: 1px 7px; border-radius: 20px; }
+  .meal-slot { padding-top: 6px; }
+  .meal-slot + .meal-slot { border-top: 1px dashed var(--gray-200); margin-top: 6px; }
+  .meal-type-label { font-size: 0.72rem; color: var(--gray-400); font-weight: 700; margin-bottom: 4px; }
+  .day-meal { background: var(--gray-50); border: 1.5px solid var(--gray-200); border-radius: 10px; padding: 8px; margin-bottom: 6px; display: flex; gap: 8px; align-items: flex-start; }
+  .day-meal.cooked { background: var(--primary-bg); border-color: var(--primary-light); }
+  .day-meal.skipped { justify-content: space-between; align-items: center; border-style: dashed; background: var(--gray-100); }
+  .day-meal-thumb { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--gray-100); cursor: pointer; }
+  .day-meal-body { flex: 1; min-width: 0; }
+  .day-meal-name { font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+  .day-meal-warn { font-size: 0.72rem; color: var(--accent); margin-top: 2px; }
+  .day-meal-actions { display: flex; gap: 6px; margin-top: 6px; }
+  .slot-btns { display: flex; gap: 6px; }
+  .slot-btns .btn { flex: 1; }
+
+  /* ===== MENU LIST ===== */
+  .menu-list { display: flex; flex-direction: column; gap: 10px; }
+  .menu-item { background: #fff; border: 1.5px solid var(--gray-200); border-radius: var(--radius); padding: 10px; display: flex; gap: 10px; align-items: flex-start; }
+  .menu-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: var(--gray-100); cursor: pointer; }
+  .menu-item-body { flex: 1; min-width: 0; }
+  .menu-item-name { font-weight: 700; font-size: 0.98rem; display: flex; align-items: center; gap: 2px; }
+  .menu-item-name .clickable { cursor: pointer; }
+  .menu-item-meta { font-size: 0.75rem; color: var(--gray-400); margin-top: 3px; }
+  .menu-item-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .menu-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .star-btn { background: none; border: none; font-size: 1.2rem; color: var(--gray-400); cursor: pointer; padding: 0 4px 0 0; }
+  .star-btn.on { color: #f59e0b; }
+
+  .tag { display: inline-block; background: var(--primary-bg); color: var(--primary); font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+  .tag-cat { background: #fff3e0; color: #e65100; }
+  .tag-menu-cat { background: #ede9fe; color: #5b21b6; }
+  .badge { display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { border: 1.5px solid var(--gray-200); background: #fff; border-radius: 20px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; color: var(--gray-600); cursor: pointer; font-family: inherit; }
+  .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  /* ===== SHOPPING ===== */
+  .category-title { font-size: 0.82rem; font-weight: 700; color: var(--gray-600); background: var(--gray-100); padding: 6px 10px; border-radius: 8px; margin: 12px 0 6px; }
+  .shopping-item { display: flex; align-items: center; gap: 8px; padding: 9px 10px; background: #fff; border: 1.5px solid var(--gray-200); border-radius: 10px; margin-bottom: 5px; flex-wrap: wrap; row-gap: 4px; }
+  .shopping-item.freeze { border-color: #93c5fd; background: #eff6ff; }
+  .shopping-item.checked { opacity: 0.45; }
+  .shopping-item.checked .shopping-name { text-decoration: line-through; }
+  .shopping-check { width: 22px; height: 22px; border-radius: 6px; accent-color: var(--primary); flex-shrink: 0; }
+  .shopping-name { flex: 1; min-width: 90px; font-size: 0.9rem; font-weight: 600; }
+  .shopping-amount { font-size: 0.85rem; color: var(--gray-600); }
+  .freeze-badge { font-size: 0.7rem; background: #2196f3; color: #fff; padding: 2px 7px; border-radius: 20px; font-weight: 700; }
+  .freeze-reason { font-size: 0.7rem; color: #1565c0; padding: 0 10px 6px; }
+  .stock-badge { font-size: 0.7rem; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+  .pin-btn, .net-btn { border: 1.5px solid var(--gray-200); background: #fff; border-radius: 20px; font-size: 0.72rem; font-weight: 600; color: var(--gray-600); padding: 4px 9px; cursor: pointer; font-family: inherit; }
+  .pin-btn { border: none; background: none; font-size: 0.95rem; opacity: 0.3; padding: 2px 4px; }
+  .pin-btn.on { opacity: 1; }
+  .net-btn.on { background: #e0f2fe; border-color: #0284c7; color: #075985; }
+  .net-search-link { font-size: 0.9rem; text-decoration: none; }
+  .remove-btn { background: none; border: none; color: var(--gray-400); font-size: 1.25rem; cursor: pointer; padding: 0 6px; }
+  .pantry-details { margin-top: 14px; border: 1.5px dashed var(--gray-200); border-radius: var(--radius); padding: 8px 10px; }
+  .pantry-details summary { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: var(--gray-600); padding: 4px 0; }
+  .days-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+  .days-ok { background: #dcfce7; color: #166534; }
+  .days-soon { background: #fef3c7; color: #92400e; }
+  .days-over { background: #fee2e2; color: #991b1b; }
+
+  /* ===== MODAL (mobile = bottom sheet) ===== */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; }
+  .modal-overlay.open { display: block; }
+  .modal {
+    position: absolute; left: 0; right: 0; bottom: 0; background: #fff;
+    border-radius: 18px 18px 0 0; max-height: 92vh; display: flex; flex-direction: column;
+    animation: sheet-up 0.2s ease-out;
+  }
+  @keyframes sheet-up { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+  .modal-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--gray-200); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .modal-head .modal-title { font-size: 1rem; font-weight: 700; color: var(--primary); flex: 1; }
+  .modal-body { padding: 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1; }
+  .modal-foot { padding: 10px 16px calc(10px + var(--sab)); border-top: 1px solid var(--gray-200); display: flex; gap: 8px; flex-shrink: 0; background: #fff; border-radius: 0 0 0 0; }
+  .modal-foot .btn { flex: 1; }
+  .icon-close { background: var(--gray-100); border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 1rem; cursor: pointer; color: var(--gray-600); flex-shrink: 0; }
+
+  /* ===== INGREDIENT EDITOR ===== */
+  .ing-card { border: 1.5px solid var(--gray-200); border-radius: 10px; padding: 8px; margin-bottom: 8px; background: var(--gray-50); }
+  .ing-r1 { display: flex; gap: 6px; align-items: center; }
+  .ing-r2 { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 6px; margin-top: 6px; }
+  .ing-r3 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .ing-card input, .ing-card select { padding: 8px 10px; font-size: 15px; }
+  .ing-lbl { font-size: 0.68rem; color: var(--gray-400); font-weight: 600; margin-bottom: 2px; display: block; }
+
+  /* ===== SELECT LIST ===== */
+  .select-menu-list { border: 1.5px solid var(--gray-200); border-radius: 10px; overflow: hidden; margin-top: 8px; }
+  .select-menu-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--gray-100); display: flex; align-items: center; gap: 8px; }
+  .select-menu-item:last-child { border-bottom: none; }
+  .select-menu-item.recent { opacity: 0.5; }
+  .select-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: var(--gray-100); display: inline-flex; align-items: center; justify-content: center; }
+
+  /* ===== DETAIL ===== */
+  .detail-h { font-weight: 700; font-size: 0.85rem; color: var(--primary); margin: 16px 0 6px; border-bottom: 1.5px solid var(--primary-bg); padding-bottom: 4px; }
+  .detail-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .detail-table td { padding: 7px 4px; border-bottom: 1px solid var(--gray-100); }
+  .detail-steps { padding-left: 20px; font-size: 0.9rem; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+
+  .empty-state { text-align: center; padding: 40px 16px; color: var(--gray-400); }
+  .empty-state .icon { font-size: 2.6rem; margin-bottom: 10px; }
+  .fetch-status { font-size: 0.8rem; margin-top: 6px; color: var(--gray-600); }
+  .fetch-status.error { color: var(--danger); }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--tabbar) + var(--sab) + 16px); z-index: 400;
+    background: rgba(31,41,55,0.95); color: #fff; padding: 10px 18px; border-radius: 24px;
+    font-size: 0.85rem; font-weight: 600; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 90%;
+  }
+  .toast.show { opacity: 1; }
+  hr.divider { border: none; border-top: 1px solid var(--gray-200); margin: 14px 0; }
+
+  /* ===== TABLET / DESKTOP ===== */
+  @media (min-width: 760px) {
+    .tabbar { max-width: 620px; margin: 0 auto; border-radius: 14px 14px 0 0; border: 1px solid var(--gray-200); border-bottom: none; box-shadow: 0 -2px 12px rgba(0,0,0,0.06); }
+    .calendar-grid { grid-template-columns: repeat(7, 1fr); align-items: start; }
+    .page { padding: 20px 16px; }
+    .card { padding: 20px; }
+    .modal-overlay.open { display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal { position: relative; border-radius: 16px; max-width: 620px; width: 100%; max-height: 88vh; }
+    .modal-foot { padding-bottom: 12px; border-radius: 0 0 16px 16px; }
+    .modal-foot .btn { flex: 0 0 auto; margin-left: auto; }
+    .modal-foot .btn + .btn { margin-left: 0; }
+    .day-meal-thumb { width: 100%; height: 60px; }
+    .day-meal { flex-direction: column; }
+  }
+  @media print {
+    .appbar, .tabbar, .filter-chips, .btn, .pin-btn, .net-btn, .remove-btn { display: none !important; }
+    body { padding: 0; background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <h1 id="appbar-title">🍽 家族の献立</h1>
+  <button class="bar-btn" onclick="openSettings()" title="設定">⚙</button>
+</header>
+
+<!-- ===== CALENDAR PAGE ===== -->
+<div id="page-calendar" class="page active">
+  <div class="week-bar">
+    <button class="circle-btn" onclick="changeWeek(-1)">‹</button>
+    <span class="week-label" id="week-label"></span>
+    <button class="circle-btn" onclick="changeWeek(1)">›</button>
+    <button class="btn btn-ghost btn-sm" onclick="goToThisWeek()">今週</button>
+  </div>
+  <div class="row" style="margin-bottom:10px;">
+    <select id="fill-category" style="flex:1;min-width:130px;"></select>
+    <button class="btn btn-accent btn-sm" onclick="randomFill()">🎲 自動で埋める</button>
+    <button class="btn btn-ghost btn-sm" onclick="clearWeek()">クリア</button>
+  </div>
+  <div id="week-summary" class="note" style="display:none"></div>
+  <div class="calendar-grid" id="calendar-grid"></div>
+</div>
+
+<!-- ===== MENUS PAGE ===== -->
+<div id="page-menus" class="page">
+  <div class="row" style="margin-bottom:10px;">
+    <button class="btn btn-primary" style="flex:2;min-width:150px;" onclick="openQuickAdd()">🔗 レシピURLから追加</button>
+    <button class="btn btn-ghost" style="flex:1;min-width:100px;white-space:nowrap;" onclick="openMenuModal()">＋ 手入力</button>
+  </div>
+  <input type="search" id="menu-search" placeholder="🔍 メニューを検索..." oninput="renderMenuList()" style="margin-bottom:10px;">
+  <div class="filter-chips" id="menu-cat-chips"></div>
+  <div id="menu-list" class="menu-list"></div>
+</div>
+
+<!-- ===== SHOPPING PAGE ===== -->
+<div id="page-shopping" class="page">
+  <div class="week-bar">
+    <button class="circle-btn" onclick="changeWeek(-1)">‹</button>
+    <span class="week-label" id="shopping-week-label"></span>
+    <button class="circle-btn" onclick="changeWeek(1)">›</button>
+  </div>
+  <div class="row" style="margin-bottom:10px;">
+    <button class="btn btn-ghost btn-sm" onclick="copyShopping()">📋 コピー</button>
+    <button class="btn btn-ghost btn-sm" onclick="clearChecked()">チェック解除</button>
+    <button class="btn btn-ghost btn-sm" onclick="window.print()">🖨 印刷</button>
+  </div>
+  <div id="shopping-scale-note" class="note" style="display:none;"></div>
+  <div class="filter-chips" id="shopping-filter-chips"></div>
+  <div id="shopping-list"></div>
+  <hr class="divider">
+  <div class="card">
+    <div class="card-title">➕ 買い足し（牛乳・洗剤など）</div>
+    <div class="row">
+      <input type="text" id="extra-name" placeholder="品名" style="flex:2;min-width:120px;" onkeydown="if(event.key==='Enter')addExtraItem()">
+      <input type="text" id="extra-amount" placeholder="数量" style="flex:1;min-width:80px;" onkeydown="if(event.key==='Enter')addExtraItem()">
+      <select id="extra-category" style="flex:1;min-width:110px;"></select>
+      <button class="btn btn-primary btn-sm" onclick="addExtraItem()">追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STOCK PAGE ===== -->
+<div id="page-stock" class="page">
+  <div class="card">
+    <div class="card-title">🧊 冷蔵庫の在庫メモ</div>
+    <div class="note">使いかけの食材を登録しておくと、買い物リストに「🧊 残り○○」と表示され二重買いを防げます。日持ちの目安は自動計算されます。</div>
+    <div class="row" style="margin-bottom:12px;">
+      <input type="text" id="stock-name" placeholder="食材名（例：キャベツ）" style="flex:2;min-width:130px;" onkeydown="if(event.key==='Enter')addStockItem()">
+      <input type="text" id="stock-amount" placeholder="残り（1/2個）" style="flex:1;min-width:110px;" onkeydown="if(event.key==='Enter')addStockItem()">
+      <button class="btn btn-primary btn-sm" onclick="addStockItem()">追加</button>
+    </div>
+    <div id="stock-list"></div>
+  </div>
+</div>
+
+<!-- ===== TAB BAR ===== -->
+<nav class="tabbar" id="tabbar">
+  <button class="active" onclick="showPage('calendar')"><span class="ic">📅</span>献立</button>
+  <button onclick="showPage('menus')"><span class="ic">📋</span>メニュー</button>
+  <button onclick="showPage('shopping')"><span class="ic">🛒</span>買い物</button>
+  <button onclick="showPage('stock')"><span class="ic">🧊</span>在庫</button>
+</nav>
+
+<!-- ===== QUICK ADD (URL) MODAL ===== -->
+<div class="modal-overlay" id="quick-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">🔗 レシピURLから追加</div>
+      <button class="icon-close" onclick="closeQuickAdd()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="note">レシピページのURLを貼り付けると、写真・材料・作り方・何人分かを自動で読み取ります。</div>
+      <div class="form-group">
+        <label>レシピURL</label>
+        <div class="row" style="flex-wrap:nowrap;">
+          <input type="url" id="quick-url" placeholder="https://..." inputmode="url" style="flex:1;">
+          <button class="btn btn-ghost btn-sm" style="flex-shrink:0;" onclick="pasteInto('quick-url')">貼付</button>
+        </div>
+        <div class="fetch-status" id="quick-status"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeQuickAdd()">キャンセル</button>
+      <button class="btn btn-primary" id="quick-btn" onclick="quickAddFetch()">🔍 読み取る</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MENU MODAL ===== -->
+<div class="modal-overlay" id="menu-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="menu-modal-title">メニューを追加</div>
+      <button class="icon-close" onclick="closeMenuModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-menu-id">
+      <div class="form-group">
+        <label>料理名 *</label>
+        <input type="text" id="menu-name" placeholder="例：豚の生姜焼き">
+      </div>
+      <div class="form-group">
+        <label>レシピURL</label>
+        <div class="row" style="flex-wrap:nowrap;">
+          <input type="url" id="menu-url" placeholder="https://..." inputmode="url" style="flex:1;">
+          <button class="btn btn-primary btn-sm" style="flex-shrink:0;white-space:nowrap;" id="fetch-btn" onclick="fetchRecipe()">🔍 取得</button>
+        </div>
+        <div class="fetch-status" id="fetch-status"></div>
+      </div>
+      <div class="row">
+        <div class="form-group" style="flex:1;min-width:140px;">
+          <label>カテゴリ（調理法）</label>
+          <input type="text" id="menu-category" list="menu-cat-datalist" placeholder="例：普通の自炊">
+          <datalist id="menu-cat-datalist"></datalist>
+        </div>
+        <div class="form-group" style="flex:1;min-width:120px;">
+          <label>何人分のレシピ？</label>
+          <input type="number" id="menu-servings" min="1" step="1" inputmode="numeric" placeholder="例：2">
+        </div>
+      </div>
+      <div class="form-group" id="menu-image-group" style="display:none;">
+        <label>写真</label>
+        <img id="menu-image-preview" alt="" style="width:100%;max-height:180px;border-radius:10px;object-fit:cover;display:block;">
+        <input type="hidden" id="menu-image">
+        <button class="btn btn-ghost btn-sm" style="margin-top:8px;" onclick="clearMenuImage()">写真を削除</button>
+      </div>
+      <div class="form-group">
+        <label>メモ・説明</label>
+        <textarea id="menu-memo" placeholder="作り方のコツなど"></textarea>
+      </div>
+      <div class="form-group">
+        <label>作り方（1行＝1手順）</label>
+        <textarea id="menu-steps" placeholder="材料を切る&#10;炒める..." style="min-height:90px;"></textarea>
+      </div>
+      <div class="form-group">
+        <label>材料・分量</label>
+        <div id="ingredient-list"></div>
+        <button class="btn btn-ghost btn-block btn-sm" onclick="addIngredientRow()">＋ 食材を追加</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeMenuModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveMenu()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DETAIL MODAL ===== -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">レシピ</div>
+      <button class="icon-close" onclick="closeDetailModal()">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeDetailModal()">閉じる</button>
+      <button class="btn btn-primary" onclick="editFromDetail()">✏ 編集</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SELECT MEAL MODAL ===== -->
+<div class="modal-overlay" id="select-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">メニューを選ぶ</div>
+      <button class="icon-close" onclick="closeSelectModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="select-day-idx">
+      <input type="hidden" id="select-meal-type">
+      <input type="search" id="select-search" placeholder="🔍 絞り込み..." oninput="renderSelectList()">
+      <div class="select-menu-list" id="select-menu-list"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" onclick="clearMeal()">このコマを空にする</button>
+      <button class="btn btn-ghost" onclick="closeSelectModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SETTINGS MODAL ===== -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">⚙ 設定</div>
+      <button class="icon-close" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>家族の人数（買い物リストの分量をこの人数分に換算）</label>
+        <input type="number" id="setting-family" min="1" step="1" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label>自動提案で「最近作ったメニュー」を除外する期間（週）</label>
+        <input type="number" id="setting-exclude" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label>ネットスーパーのURL（イオンの自店舗ページURLを貼ると🔍検索が自店舗へ）</label>
+        <input type="text" id="setting-netsuper" placeholder="https://shop.aeon.com/netsuper/">
+      </div>
+      <hr class="divider">
+      <div class="card-title">💾 データの管理</div>
+      <div class="note">このアプリのデータはこの端末の中に保存されます。機種変更や別の端末へ移すとき、バックアップを取りたいときは書き出し／取り込みを使ってください。</div>
+      <div class="row">
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ データを書き出す</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('import-file').click()">⬆ データを取り込む</button>
+        <input type="file" id="import-file" accept="application/json,.json" style="display:none" onchange="importData(this)">
+      </div>
+      <div id="storage-info" style="font-size:0.75rem;color:var(--gray-400);margin-top:10px;"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeSettings()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== 定数 =====================
+const CATEGORIES = ['野菜','肉','魚・海鮮','豆腐・卵','乳製品','穀物・粉','調味料','その他'];
+const DAY_NAMES = ['日','月','火','水','木','金','土'];
+const MEAL_TYPES = [{key:'lunch',label:'昼'},{key:'dinner',label:'夜'}];
+const MENU_CATEGORIES = ['普通の自炊','ホットクック','電子レンジ','作り置き'];
+
+// よく使う食材の既定値: カテゴリ / 冷蔵日持ち / 冷凍日持ち
+const INGREDIENT_DB = {
+  '豚こま肉':{c:'肉',f:3,z:30},'豚バラ肉':{c:'肉',f:3,z:30},'豚ロース肉':{c:'肉',f:3,z:30},'豚ひき肉':{c:'肉',f:2,z:30},
+  '鶏もも肉':{c:'肉',f:3,z:30},'鶏むね肉':{c:'肉',f:3,z:30},'鶏ささみ':{c:'肉',f:2,z:30},'鶏ひき肉':{c:'肉',f:2,z:30},
+  '牛こま肉':{c:'肉',f:3,z:30},'牛薄切り肉':{c:'肉',f:3,z:30},'合いびき肉':{c:'肉',f:2,z:30},
+  'ベーコン':{c:'肉',f:7,z:30},'ウインナー':{c:'肉',f:7,z:30},'ハム':{c:'肉',f:7,z:30},
+  '生鮭':{c:'魚・海鮮',f:2,z:21},'鮭':{c:'魚・海鮮',f:2,z:21},'ぶり':{c:'魚・海鮮',f:2,z:21},'さば':{c:'魚・海鮮',f:2,z:21},
+  'たら':{c:'魚・海鮮',f:2,z:21},'えび':{c:'魚・海鮮',f:2,z:30},'あさり':{c:'魚・海鮮',f:1,z:21},'いか':{c:'魚・海鮮',f:2,z:21},
+  '玉ねぎ':{c:'野菜',f:30,z:30},'じゃがいも':{c:'野菜',f:30,z:null},'にんじん':{c:'野菜',f:14,z:30},
+  'キャベツ':{c:'野菜',f:7,z:14},'白菜':{c:'野菜',f:7,z:14},'レタス':{c:'野菜',f:4,z:null},
+  'もやし':{c:'野菜',f:2,z:14},'きゅうり':{c:'野菜',f:5,z:null},'トマト':{c:'野菜',f:5,z:30},'ミニトマト':{c:'野菜',f:7,z:30},
+  'ほうれん草':{c:'野菜',f:3,z:21},'小松菜':{c:'野菜',f:3,z:21},'ブロッコリー':{c:'野菜',f:3,z:30},
+  'なす':{c:'野菜',f:5,z:21},'ピーマン':{c:'野菜',f:7,z:21},'大根':{c:'野菜',f:14,z:30},'ねぎ':{c:'野菜',f:7,z:30},
+  '長ねぎ':{c:'野菜',f:7,z:30},'にんにく':{c:'野菜',f:14,z:30},'生姜':{c:'野菜',f:14,z:30},'きのこ':{c:'野菜',f:4,z:30},
+  'しめじ':{c:'野菜',f:4,z:30},'えのき':{c:'野菜',f:4,z:30},'しいたけ':{c:'野菜',f:4,z:30},'まいたけ':{c:'野菜',f:4,z:30},
+  '木綿豆腐':{c:'豆腐・卵',f:3,z:null},'絹ごし豆腐':{c:'豆腐・卵',f:3,z:null},'豆腐':{c:'豆腐・卵',f:3,z:null},
+  '卵':{c:'豆腐・卵',f:14,z:null},'油揚げ':{c:'豆腐・卵',f:5,z:30},'納豆':{c:'豆腐・卵',f:7,z:30},
+  '牛乳':{c:'乳製品',f:5,z:null},'バター':{c:'乳製品',f:30,z:90},'チーズ':{c:'乳製品',f:14,z:30},'生クリーム':{c:'乳製品',f:3,z:null},
+  '米':{c:'穀物・粉',f:null,z:null},'パン':{c:'穀物・粉',f:2,z:14},'うどん':{c:'穀物・粉',f:3,z:30},
+  '中華麺':{c:'穀物・粉',f:3,z:30},'パスタ':{c:'穀物・粉',f:null,z:null},'小麦粉':{c:'穀物・粉',f:null,z:null},'片栗粉':{c:'穀物・粉',f:null,z:null},
+};
+const CAT_KEYWORDS = [
+  ['肉', ['豚','鶏','牛','ひき肉','挽肉','ベーコン','ウインナー','ソーセージ','ハム','ラム','ささみ','手羽']],
+  ['魚・海鮮', ['鮭','さけ','サーモン','ぶり','ブリ','さば','サバ','たら','タラ','あじ','アジ','いわし','まぐろ','マグロ','えび','エビ','海老','いか','イカ','たこ','タコ','あさり','しじみ','ほたて','ホタテ','かに','カニ','しらす','ちりめん','魚']],
+  ['豆腐・卵', ['豆腐','卵','たまご','玉子','厚揚げ','油揚げ','納豆','豆乳','大豆']],
+  ['乳製品', ['牛乳','チーズ','バター','ヨーグルト','生クリーム','クリームチーズ']],
+  ['穀物・粉', ['米','ごはん','ご飯','パン','麺','うどん','そば','パスタ','スパゲ','小麦粉','薄力粉','強力粉','片栗粉','パン粉','餅','もち']],
+  ['調味料', ['醤油','しょうゆ','味噌','みそ','塩','砂糖','酢','みりん','酒','油','ソース','ケチャップ','マヨネーズ','だし','コンソメ','鶏ガラ','豆板醤','オイスター','カレー粉','ルー','こしょう','胡椒','はちみつ','ポン酢','ドレッシング','スパイス','わさび','からし','ごま']],
+  ['野菜', ['ねぎ','ネギ','玉ねぎ','たまねぎ','じゃがいも','にんじん','人参','キャベツ','白菜','レタス','もやし','きゅうり','トマト','ほうれん草','小松菜','ブロッコリー','なす','ナス','ピーマン','パプリカ','大根','かぶ','ごぼう','れんこん','にんにく','ニンニク','生姜','しょうが','きのこ','しめじ','えのき','しいたけ','まいたけ','エリンギ','アスパラ','オクラ','かぼちゃ','さつまいも','里芋','枝豆','コーン','豆苗','ニラ','にら','セロリ','ズッキーニ','レモン','ゆず','青じそ','大葉','水菜','春菊','菜']],
+];
+
+// ===================== データ保存（端末内） =====================
+const DEFAULT_SETTINGS = { familySize: 4, excludeWeeks: 2, netSuperBase: 'https://shop.aeon.com/netsuper/' };
+const STORE_KEYS = ['menus','weekPlan','checkedItems','history','extraShopping','netFlags','pantryFlags','stockItems','settings'];
+
+function load(key, def) {
+  try { const v = JSON.parse(localStorage.getItem('konden_'+key)); return v ?? def; } catch { return def; }
+}
+
+let menus = load('menus', []);
+let weekPlan = load('weekPlan', {});
+let checkedItems = load('checkedItems', {});
+let cookHistory = load('history', []);
+let extraShopping = load('extraShopping', {});
+let netFlags = load('netFlags', {});
+let pantryFlags = load('pantryFlags', {});
+let stockItems = load('stockItems', []);
+let settings = Object.assign({}, DEFAULT_SETTINGS, load('settings', {}));
+let currentWeekOffset = 0;
+let serverMode = false;   // Macのserver.pyで開いている場合のみ true
+let pushTimer = null;
+
+function save(key, val) {
+  try { localStorage.setItem('konden_'+key, JSON.stringify(val)); }
+  catch (e) { toast('⚠ 保存できませんでした（端末の空き容量をご確認ください）'); }
+  if (serverMode) { clearTimeout(pushTimer); pushTimer = setTimeout(pushToServer, 400); }
+}
+function collectAll() {
+  return { menus, weekPlan, checkedItems, history: cookHistory, extraShopping,
+    netFlags, pantryFlags, stockItems, settings };
+}
+function applyAll(d) {
+  menus = Array.isArray(d.menus) ? d.menus : [];
+  weekPlan = d.weekPlan || {}; checkedItems = d.checkedItems || {};
+  cookHistory = d.history || []; extraShopping = d.extraShopping || {};
+  netFlags = d.netFlags || {}; pantryFlags = d.pantryFlags || {};
+  stockItems = d.stockItems || [];
+  settings = Object.assign({}, DEFAULT_SETTINGS, d.settings || {});
+  persistAll();
+}
+function persistAll() {
+  const all = collectAll();
+  STORE_KEYS.forEach(k => {
+    try { localStorage.setItem('konden_'+k, JSON.stringify(all[k])); } catch (e) {}
+  });
+}
+async function pushToServer() {
+  try {
+    await fetch('api/data', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(collectAll()) });
+  } catch (e) { /* サーバーなし */ }
+}
+
+async function boot() {
+  // Macのserver.pyで開いている場合はサーバー側データを優先（家族の端末間で共有）
+  try {
+    const res = await fetch('api/data', { cache: 'no-store' });
+    if (res.ok) {
+      serverMode = true;
+      const d = await res.json();
+      if (d && Array.isArray(d.menus) && d.menus.length > 0) applyAll(d);
+      else if (menus.length > 0) pushToServer();
+    }
+  } catch (e) { /* サーバーなし = 端末内保存のみ */ }
+
+  // 初回起動時は同じフォルダの data.json（これまでのデータ）を取り込む
+  if (menus.length === 0) {
+    try {
+      const res = await fetch('data.json', { cache: 'no-store' });
+      if (res.ok) {
+        const d = await res.json();
+        if (d && Array.isArray(d.menus) && d.menus.length > 0) applyAll(d);
+      }
+    } catch (e) { /* なければ空で開始 */ }
+  }
+
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  renderCalendar();
+}
+
+// ===================== 汎用ヘルパー =====================
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escArg(s) { return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function getWeekStart(offset = 0) {
+  const d = new Date(); d.setHours(0,0,0,0);
+  d.setDate(d.getDate() - d.getDay() + offset * 7);
+  return d;
+}
+function localDateStr(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function weekKey(d) { return localDateStr(d); }
+function currentWeekKey() { return weekKey(getWeekStart(currentWeekOffset)); }
+function getMenuById(id) { return menus.find(m => m.id === id); }
+
+// レシピ写真: サーバーがあればサーバー経由。なければ画像中継サービス経由（ホットリンク拒否対策）
+function imgSrc(url) {
+  if (!url) return '';
+  if (serverMode) return 'api/img?u=' + encodeURIComponent(url);
+  return url;
+}
+function imgFallback(url) {
+  // 直リンクが失敗したときの代替（無料の画像プロキシ）
+  return 'https://images.weserv.nl/?url=' + encodeURIComponent(String(url).replace(/^https?:\/\//, '')) + '&w=600';
+}
+function imgTag(url, cls, extra = '') {
+  if (!url) return '';
+  return `<img class="${cls}" src="${esc(imgSrc(url))}" alt="" loading="lazy" referrerpolicy="no-referrer" ${extra}
+    onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${escArg(imgFallback(url))}';}else{this.remove();}">`;
+}
+function netSearchUrl(name) {
+  let base = (settings.netSuperBase || DEFAULT_SETTINGS.netSuperBase).trim();
+  if (base.includes('{q}')) return base.replace('{q}', encodeURIComponent(name));
+  if (!base.endsWith('/')) base += '/';
+  return base + 'search/?q=' + encodeURIComponent(name);
+}
+function normSlot(v) {
+  if (v === 'skip') return { skip: true, ids: [] };
+  if (v == null || v === '') return { skip: false, ids: [] };
+  if (Array.isArray(v)) return { skip: false, ids: v };
+  return { skip: false, ids: [v] };
+}
+function getRecentMenuIds(weeksBack = settings.excludeWeeks) {
+  const ids = new Set();
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - weeksBack * 7);
+  const cutoffStr = localDateStr(cutoff);
+  cookHistory.forEach(h => { if (h.date >= cutoffStr) ids.add(h.menuId); });
+  for (let i = -weeksBack; i <= 0; i++) {
+    const wk = weekKey(getWeekStart(currentWeekOffset + i));
+    const plan = weekPlan[wk] || {};
+    for (const day of Object.values(plan)) {
+      MEAL_TYPES.forEach(mt => normSlot(day[mt.key]).ids.forEach(id => ids.add(id)));
+    }
+  }
+  return ids;
+}
+function catEmoji(cat) {
+  const map = {'野菜':'🥦','肉':'🥩','魚・海鮮':'🐟','豆腐・卵':'🥚','乳製品':'🧀','穀物・粉':'🌾','調味料':'🧂','その他':'📦'};
+  return map[cat] || '📦';
+}
+async function pasteInto(id) {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t) { document.getElementById(id).value = t.trim(); }
+    else toast('クリップボードが空です');
+  } catch { toast('貼り付けできません。入力欄を長押しして「ペースト」してください'); }
+}
+
+// ===================== レシピ自動取得エンジン（サーバー不要） =====================
+// iPhone単体でも動くよう、公開の中継サービス経由でレシピページのHTMLを取得して解析する
+const PROXIES = [
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+  u => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u),
+];
+const JINA = u => 'https://r.jina.ai/' + u;
+
+async function fetchTimeout(url, ms = 18000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { signal: c.signal, redirect: 'follow' }); }
+  finally { clearTimeout(t); }
+}
+function decodeBuf(buf, ctype) {
+  const head = new TextDecoder('ascii').decode(new Uint8Array(buf.slice(0, 4096)));
+  const m = (ctype || '').match(/charset=["']?([\w-]+)/i) || head.match(/charset=["']?([\w-]+)/i);
+  const cs = m ? m[1] : 'utf-8';
+  try { return new TextDecoder(cs).decode(buf); }
+  catch { return new TextDecoder('utf-8').decode(buf); }
+}
+async function getPageHtml(url, onProgress) {
+  for (let i = 0; i < PROXIES.length; i++) {
+    try {
+      onProgress && onProgress(`⏳ レシピページを取得中...（経路${i + 1}）`);
+      const res = await fetchTimeout(PROXIES[i](url));
+      if (!res.ok) continue;
+      const buf = await res.arrayBuffer();
+      const html = decodeBuf(buf, res.headers.get('content-type'));
+      if (html && html.length > 500) return html;
+    } catch (e) { /* 次の経路へ */ }
+  }
+  return null;
+}
+
+// ---------- 解析 ----------
+const ZEN2HAN = s => String(s).replace(/[０-９．／]/g, ch => '0123456789./'['０１２３４５６７８９．／'.indexOf(ch)]);
+const ING_NOISE = /作り方|手順|下ごしらえ|カロリー|栄養|保存方法|広告|レビュー|コメント|お気に入り|クリップ|関連レシピ|人気|ランキング|検索|ログイン|会員|アプリ|買い物リスト|印刷/;
+const AMOUNT_HINT = /[0-9０-９]|適量|少々|お好み|ひとつまみ|各/;
+const ING_CLASS = /ingredient|material|zairyo|recipe[-_]?mat/i;
+const HEADING_BREAK = /作り方|手順|つくり方|レシピ動画|コメント|関連/;
+const STEP_CLASS = /step|howto|instruction|procedure|process|making/i;
+const STEP_NOISE = /レシピ一覧|カテゴリ|ランキング|お問い合わせ|プライバシー|利用規約|会員|ログイン|検索|特集|連載|アプリ|シェア|ツイート|関連レシピ/;
+const STEP_HEAD = /作り方|手順|つくり方/;
+
+const txt = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
+const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).filter(Boolean).join(' ');
+
+function cleanLines(lines) {
+  const out = [], seen = new Set();
+  for (let ln of lines) {
+    let s = String(ln).replace(/[…‥]+/g, ' ').replace(/\s+/g, ' ').replace(/^[・:：▶●○◎☆★\s]+|[・:：\s]+$/g, '').trim();
+    if (!s || s.length > 50 || ING_NOISE.test(s) || seen.has(s)) continue;
+    seen.add(s); out.push(s);
+  }
+  return out.slice(0, 40);
+}
+function plausible(lines) {
+  if (lines.length < 2) return false;
+  const hits = lines.filter(l => AMOUNT_HINT.test(l)).length;
+  return hits >= Math.max(1, Math.floor(lines.length / 3));
+}
+function rowsFrom(container) {
+  const lis = container.querySelectorAll('li');
+  if (lis.length) return [...lis].map(txt);
+  const trs = container.querySelectorAll('tr');
+  if (trs.length) return [...trs].map(tr => {
+    const cells = [...tr.children].map(txt).filter(Boolean);
+    return cells.length ? cells.join(' ') : txt(tr);
+  });
+  const dts = container.querySelectorAll('dt');
+  if (dts.length) {
+    const lines = [];
+    dts.forEach(dt => {
+      const dd = dt.nextElementSibling;
+      lines.push(txt(dt) + (dd && dd.tagName === 'DD' ? ' ' + txt(dd) : ''));
+    });
+    return lines;
+  }
+  return [...container.children].map(txt);
+}
+function stepOk(s) {
+  if (!(s.length >= 10 && s.length <= 400)) return false;
+  if (STEP_NOISE.test(s)) return false;
+  return s.includes('。') || s.includes('、') || s.length >= 25;
+}
+function collectStepLines(container) {
+  const pick = nodes => {
+    const out = [];
+    nodes.forEach(n => { const s = txt(n); if (stepOk(s) && !out.includes(s)) out.push(s); });
+    return out;
+  };
+  let lines = pick([...container.querySelectorAll('li')]);
+  if (!lines.length) lines = pick([...container.querySelectorAll('p')]);
+  return lines;
+}
+function stepsFromDom(doc) {
+  const agg = [];
+  doc.querySelectorAll('ol, ul, div, section').forEach(n => {
+    const ident = (n.className || '') + ' ' + (n.id || '');
+    if (typeof ident === 'string' && STEP_CLASS.test(ident)) {
+      collectStepLines(n).forEach(s => { if (!agg.includes(s)) agg.push(s); });
+    }
+  });
+  if (agg.length >= 2) return agg.slice(0, 30);
+
+  const all = [...doc.querySelectorAll('*')];
+  for (let i = 0; i < all.length; i++) {
+    const t = ownText(all[i]);
+    if (!(t && STEP_HEAD.test(t) && t.length <= 20)) continue;
+    const steps = [];
+    for (let j = i + 1; j < all.length && steps.length < 30; j++) {
+      const n = all[j], t2 = ownText(n);
+      if (/^H[1-4]$/.test(n.tagName) && t2 && !STEP_HEAD.test(t2)) break;
+      if (n.tagName === 'LI' || n.tagName === 'P') {
+        const s = txt(n);
+        if (stepOk(s) && !steps.includes(s)) steps.push(s);
+      }
+    }
+    if (steps.length >= 2) return steps;
+  }
+  return [];
+}
+function parseServings(text) {
+  const m = String(text || '').match(/([0-9０-９]+)\s*[〜~－-]?\s*[0-9０-９]*\s*人\s*[分前]/);
+  if (m) { const n = parseInt(ZEN2HAN(m[1]), 10); if (!isNaN(n)) return n; }
+  return null;
+}
+function flattenInstructions(node, out) {
+  if (typeof node === 'string') {
+    const s = node.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (s) out.push(s);
+  } else if (Array.isArray(node)) node.forEach(n => flattenInstructions(n, out));
+  else if (node && typeof node === 'object') {
+    if (node.itemListElement) flattenInstructions(node.itemListElement, out);
+    else {
+      const t = node.text || node.name;
+      if (t) flattenInstructions(String(t), out);
+    }
+  }
+}
+function walkJsonLd(node, found) {
+  if (Array.isArray(node)) node.forEach(n => walkJsonLd(n, found));
+  else if (node && typeof node === 'object') {
+    const ty = node['@type'];
+    const types = Array.isArray(ty) ? ty : [ty];
+    if (types.includes('Recipe')) found.push(node);
+    ['@graph','mainEntity','mainEntityOfPage'].forEach(k => { if (node[k]) walkJsonLd(node[k], found); });
+  }
+}
+function jsonLdImage(img) {
+  if (typeof img === 'string') return img;
+  if (Array.isArray(img) && img.length) return jsonLdImage(img[0]);
+  if (img && typeof img === 'object') return img.url || img.contentUrl || null;
+  return null;
+}
+function absUrl(u, base) { try { return new URL(u, base).href; } catch { return u; } }
+// 「◯◯の作り方 - サイト名」→「◯◯」のようにタイトルを整える
+function cleanTitle(raw, siteName) {
+  if (!raw) return null;
+  let t = String(raw).replace(/\s+/g, ' ').trim();
+  if (siteName) t = t.replace(new RegExp('\\s*[|｜\\-–—]\\s*' + siteName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$'), '');
+  const m = t.match(/^(.*?)\s*[|｜\-–—]\s*[^|｜\-–—]{1,24}$/);
+  if (m && m[1].length >= 3) t = m[1];
+  t = t.replace(/(のレシピ|の作り方|レシピ|作り方)[／\/、,・\s]*$/, '').trim();
+  return t || String(raw).trim();
+}
+
+function parseRecipeHtml(html, pageUrl) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const meta = prop => {
+    const el = doc.querySelector(`meta[property="${prop}"], meta[name="${prop}"]`);
+    return el ? (el.getAttribute('content') || '').trim() : null;
+  };
+  const r = { title: null, image: null, description: null, ingredients: [], servings: null, steps: [] };
+
+  // 1) JSON-LD 構造化データ（クックパッド・クラシル・デリッシュキッチン等）
+  const found = [];
+  doc.querySelectorAll('script[type*="ld+json" i]').forEach(s => {
+    try { walkJsonLd(JSON.parse(s.textContent.trim().replace(/^﻿/, '')), found); } catch (e) {}
+  });
+  if (found.length) {
+    const j = found[0];
+    r.title = j.name ? String(j.name).trim() : null;
+    r.image = jsonLdImage(j.image);
+    if (j.description) r.description = String(j.description).replace(/\s+/g, ' ').trim();
+    const ing = j.recipeIngredient || j.ingredients;
+    if (Array.isArray(ing)) r.ingredients = ing.map(x => String(x).replace(/\s+/g, ' ').trim()).filter(Boolean);
+    let ry = j.recipeYield;
+    if (Array.isArray(ry)) ry = ry[0];
+    if (ry) {
+      const num = ZEN2HAN(String(ry)).match(/\d+/);
+      r.servings = parseServings(String(ry)) || (num ? parseInt(num[0], 10) : null);
+    }
+    const steps = [];
+    flattenInstructions(j.recipeInstructions, steps);
+    r.steps = steps.slice(0, 30);
+  }
+
+  // 2) microdata
+  if (!r.ingredients.length) {
+    const nodes = [...doc.querySelectorAll('[itemprop="recipeIngredient"], [itemprop="ingredients"]')].map(txt);
+    const lines = cleanLines(nodes);
+    if (plausible(lines)) r.ingredients = lines;
+  }
+  // 3) class/id に ingredient / material / zairyo
+  if (!r.ingredients.length) {
+    for (const n of doc.querySelectorAll('ul, ol, table, dl, div, section')) {
+      const ident = ((typeof n.className === 'string' ? n.className : '') + ' ' + (n.id || ''));
+      if (!ING_CLASS.test(ident)) continue;
+      const lines = cleanLines(rowsFrom(n));
+      if (plausible(lines)) { r.ingredients = lines; break; }
+    }
+  }
+  // 「材料（2人分）」見出しから人数、続くリストから材料
+  const all = [...doc.querySelectorAll('*')];
+  let headIdx = -1;
+  for (let i = 0; i < all.length; i++) {
+    const t = ownText(all[i]);
+    if (t && t.includes('材料') && t.length <= 30) { headIdx = i; if (r.servings == null) r.servings = parseServings(t); break; }
+  }
+  if (!r.ingredients.length && headIdx >= 0) {
+    const collected = [];
+    for (let j = headIdx + 1; j < all.length && collected.length < 60; j++) {
+      const n = all[j], t = ownText(n);
+      if (/^H[1-4]$/.test(n.tagName) || (t && HEADING_BREAK.test(t) && t.length < 20)) break;
+      if (n.tagName === 'LI' || n.tagName === 'TR') collected.push(txt(n));
+    }
+    const lines = cleanLines(collected);
+    if (plausible(lines)) r.ingredients = lines;
+  }
+  // 作り方
+  if (!r.steps.length) r.steps = stepsFromDom(doc);
+  // 人数（本文からも探す）
+  if (r.servings == null) {
+    const body = (doc.body ? doc.body.textContent : '').slice(0, 6000);
+    r.servings = parseServings(body);
+  }
+  // OGPフォールバック（サイト名などの余分な部分は落とす）
+  if (!r.title) {
+    const raw = meta('og:title') || (doc.querySelector('title') ? doc.querySelector('title').textContent.trim() : null);
+    r.title = cleanTitle(raw, meta('og:site_name'));
+  }
+  r.image = r.image || meta('og:image');
+  r.description = r.description || meta('og:description');
+  if (r.image) r.image = absUrl(r.image, pageUrl);
+  return r;
+}
+
+// r.jina.ai（本文をテキスト化して返すサービス）からの簡易抽出
+function parseJinaMarkdown(md, pageUrl) {
+  const r = { title: null, image: null, description: null, ingredients: [], servings: null, steps: [] };
+  const tm = md.match(/^Title:\s*(.+)$/m);
+  if (tm) r.title = tm[1].trim();
+  const im = md.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/);
+  if (im) r.image = im[1];
+  r.servings = parseServings(md.slice(0, 4000));
+  const lines = md.split('\n').map(l => l.replace(/^[-*+#>\s]+/, '').replace(/\*\*/g, '').trim());
+  let mode = null, ing = [], steps = [];
+  for (const l of lines) {
+    if (!l) continue;
+    if (/^材料/.test(l)) { mode = 'ing'; if (r.servings == null) r.servings = parseServings(l); continue; }
+    if (STEP_HEAD.test(l) && l.length <= 20) { mode = 'step'; continue; }
+    if (mode === 'ing') {
+      if (l.length > 40 || /^\[|^http/.test(l)) { if (ing.length > 2) mode = null; continue; }
+      ing.push(l.replace(/\|/g, ' ').replace(/\s+/g, ' '));
+    } else if (mode === 'step') {
+      const s = l.replace(/^\d+[.)、]\s*/, '');
+      if (stepOk(s)) steps.push(s);
+    }
+  }
+  const cl = cleanLines(ing);
+  if (plausible(cl)) r.ingredients = cl;
+  r.steps = steps.slice(0, 30);
+  if (r.image) r.image = absUrl(r.image, pageUrl);
+  return r;
+}
+
+// レシピURL → {title, image, ingredients, servings, steps}
+async function fetchRecipeData(url, onProgress) {
+  if (!/^https?:\/\//i.test(url)) throw new Error('http/https のURLを入力してください');
+  // Macのサーバーで開いている場合はサーバー側の取得を優先（最も確実）
+  if (serverMode) {
+    try {
+      onProgress && onProgress('⏳ レシピページを取得中...');
+      const res = await fetchTimeout('api/fetch-recipe?url=' + encodeURIComponent(url));
+      const d = await res.json();
+      if (!d.error) return d;
+    } catch (e) {}
+  }
+  const html = await getPageHtml(url, onProgress);
+  if (html) {
+    onProgress && onProgress('⏳ 材料と作り方を読み取り中...');
+    const r = parseRecipeHtml(html, url);
+    if (r.title || r.ingredients.length || r.steps.length) return r;
+  }
+  // 最後の手段: テキスト化サービス
+  try {
+    onProgress && onProgress('⏳ 別の方法で読み取り中...');
+    const res = await fetchTimeout(JINA(url), 25000);
+    if (res.ok) {
+      const md = await res.text();
+      const r = parseJinaMarkdown(md, url);
+      if (r.title || r.ingredients.length) return r;
+    }
+  } catch (e) {}
+  throw new Error('このページからは読み取れませんでした。時間をおくか、手入力で登録してください');
+}
+
+// "豚こま切れ肉 200g" のような材料テキストを {name, amount, unit, ...} に分解
+function parseIngredientLine(line) {
+  let s = String(line).replace(/[…・]+/g, ' ').replace(/[（(].*?[)）]/g, ' ').replace(/\s+/g, ' ').trim();
+  s = s.replace(/^[☆★◎○●※AaBb][\s.]?/, '').trim();
+  let name = s, amountRaw = '';
+  const m = s.match(/^(.*?)[\s:：]+([0-9０-９].*|大さじ.*|小さじ.*|少々.*|適量.*|ひと.*|お好み.*|各.*|[0-9０-９\/／.．]+.*)$/);
+  if (m && m[1]) { name = m[1].trim(); amountRaw = m[2].trim(); }
+  else {
+    // 「醤油大さじ3」「塩少々」のように分量が詰まっている場合
+    const m3 = s.match(/^(.+?)(大さじ|小さじ|カップ|少々|適量|ひとつまみ|お好み|各)([0-9０-９\/／.．]*.*)$/);
+    if (m3 && m3[1]) { name = m3[1].trim(); amountRaw = (m3[2] + m3[3]).trim(); }
+    else {
+      const m2 = s.match(/^([^0-9０-９]+?)([0-9０-９\/／.．]+.*)$/);
+      if (m2) { name = m2[1].trim(); amountRaw = m2[2].trim(); }
+    }
+  }
+  let amount = amountRaw, unit = '';
+  const am = ZEN2HAN(amountRaw).match(/^([0-9\/.]+)\s*(.*)$/);
+  if (am) { amount = am[1]; unit = am[2]; }
+  const guess = guessIngredient(name);
+  return { name, amount, unit, category: guess.category,
+    fridgeDays: guess.fridgeDays ?? '', freezeDays: guess.freezeDays ?? '' };
+}
+
+function guessIngredient(name) {
+  if (INGREDIENT_DB[name]) { const d = INGREDIENT_DB[name]; return { category: d.c, fridgeDays: d.f, freezeDays: d.z }; }
+  for (const menu of menus) {
+    for (const ing of (menu.ingredients || [])) {
+      if (ing.name === name) return { category: ing.category, fridgeDays: ing.fridgeDays, freezeDays: ing.freezeDays };
+    }
+  }
+  for (const [key, d] of Object.entries(INGREDIENT_DB)) {
+    if (name.includes(key)) return { category: d.c, fridgeDays: d.f, freezeDays: d.z };
+  }
+  for (const [cat, keywords] of CAT_KEYWORDS) {
+    if (keywords.some(k => name.includes(k))) return { category: cat, fridgeDays: null, freezeDays: null };
+  }
+  return { category: 'その他', fridgeDays: null, freezeDays: null };
+}
+
+// ===================== ページ切替 =====================
+const PAGES = ['calendar','menus','shopping','stock'];
+const PAGE_TITLES = { calendar:'📅 今週の献立', menus:'📋 メニュー', shopping:'🛒 買い物リスト', stock:'🧊 冷蔵庫の在庫' };
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const tabs = document.querySelectorAll('.tabbar button');
+  tabs.forEach((t, i) => t.classList.toggle('active', PAGES[i] === name));
+  document.getElementById('appbar-title').textContent = PAGE_TITLES[name] || '🍽 家族の献立';
+  window.scrollTo(0, 0);
+  if (name === 'calendar') renderCalendar();
+  if (name === 'menus') renderMenuList();
+  if (name === 'shopping') renderShopping();
+  if (name === 'stock') renderStock();
+}
+
+// ===================== 献立カレンダー =====================
+function changeWeek(delta) {
+  currentWeekOffset += delta;
+  renderCalendar();
+  if (document.getElementById('page-shopping').classList.contains('active')) renderShopping();
+}
+function goToThisWeek() { currentWeekOffset = 0; renderCalendar(); }
+
+function allMenuCategories() {
+  const set = new Set(MENU_CATEGORIES);
+  menus.forEach(m => { if (m.category) set.add(m.category); });
+  return [...set];
+}
+function renderFillCategorySelect() {
+  const sel = document.getElementById('fill-category');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">対象: すべて</option>' +
+    allMenuCategories().map(c => `<option value="${esc(c)}">対象: ${esc(c)}</option>`).join('');
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+function renderCalendar() {
+  renderFillCategorySelect();
+  const ws = getWeekStart(currentWeekOffset);
+  const days = Array.from({length:7}, (_,i) => { const d = new Date(ws); d.setDate(d.getDate()+i); return d; });
+  const wk = currentWeekKey();
+  const plan = weekPlan[wk] || {};
+  const today = new Date(); today.setHours(0,0,0,0);
+  const we = days[6];
+  const label = `${ws.getMonth()+1}/${ws.getDate()} – ${we.getMonth()+1}/${we.getDate()}` +
+    (currentWeekOffset === 0 ? '（今週）' : '');
+  document.getElementById('week-label').textContent = label;
+
+  let filled = 0, skipped = 0;
+  Object.values(plan).forEach(dv => MEAL_TYPES.forEach(mt => {
+    const s = normSlot(dv[mt.key]); filled += s.ids.length; if (s.skip) skipped++;
+  }));
+  const sumEl = document.getElementById('week-summary');
+  if (filled > 0 || skipped > 0) {
+    sumEl.style.display = 'block';
+    sumEl.textContent = `この週は ${filled} 品登録済み` + (skipped ? `・外食/なし ${skipped}コマ` : '');
+  } else sumEl.style.display = 'none';
+
+  const grid = document.getElementById('calendar-grid');
+  grid.innerHTML = '';
+  days.forEach((d, i) => {
+    const isToday = d.getTime() === today.getTime();
+    const dayData = plan[i] || {};
+    const card = document.createElement('div');
+    card.className = 'day-card' + (isToday ? ' today' : '');
+    const head = document.createElement('div');
+    head.className = 'day-head';
+    const dayCls = i === 0 ? 'sun' : i === 6 ? 'sat' : '';
+    head.innerHTML = `<span class="${dayCls}">${DAY_NAMES[i]}</span><span class="dnum">${d.getMonth()+1}/${d.getDate()}</span>` +
+      (isToday ? '<span class="today-chip">今日</span>' : '');
+    card.appendChild(head);
+
+    MEAL_TYPES.forEach(mt => {
+      const slot = document.createElement('div');
+      slot.className = 'meal-slot';
+      slot.innerHTML = `<div class="meal-type-label">${mt.label}</div>`;
+      const { skip, ids } = normSlot(dayData[mt.key]);
+      const dateStr = localDateStr(d);
+
+      if (skip) {
+        const div = document.createElement('div');
+        div.className = 'day-meal skipped';
+        div.innerHTML = `<span style="font-size:0.82rem;color:var(--gray-400);font-weight:600;">🍽 外食・なし</span>`;
+        const undo = document.createElement('button');
+        undo.className = 'btn btn-ghost btn-sm';
+        undo.textContent = '戻す';
+        undo.onclick = () => toggleSkip(i, mt.key);
+        div.appendChild(undo);
+        slot.appendChild(div);
+      } else {
+        ids.forEach((menuId, mealIdx) => {
+          const menu = getMenuById(menuId);
+          if (!menu) return;
+          const cooked = cookHistory.some(h => h.date === dateStr && h.meal === mt.key && h.menuId === menu.id);
+          const mealDiv = document.createElement('div');
+          mealDiv.className = 'day-meal' + (cooked ? ' cooked' : '');
+          const warns = getFreezeWarnings(menu, i);
+          mealDiv.innerHTML =
+            imgTag(menu.image, 'day-meal-thumb') +
+            `<div class="day-meal-body">
+               <div class="day-meal-name">${cooked ? '✅ ' : ''}${esc(menu.name)}</div>
+               ${menu.category ? `<span class="tag tag-menu-cat">${esc(menu.category)}</span>` : ''}
+               ${warns.length ? `<div class="day-meal-warn">❄ ${esc(warns.join('、'))}</div>` : ''}
+             </div>`;
+          const openIt = () => openDetailModal(menu.id);
+          mealDiv.querySelector('.day-meal-name').onclick = openIt;
+          const th = mealDiv.querySelector('.day-meal-thumb');
+          if (th) th.onclick = openIt;
+          const actDiv = document.createElement('div');
+          actDiv.className = 'day-meal-actions';
+          actDiv.style.cssText = 'width:100%;';
+          const cookBtn = document.createElement('button');
+          cookBtn.className = 'btn btn-sm ' + (cooked ? 'btn-primary' : 'btn-ghost');
+          cookBtn.textContent = cooked ? '作った✓' : '作った?';
+          cookBtn.onclick = () => toggleCooked(dateStr, mt.key, menu.id);
+          const rmBtn = document.createElement('button');
+          rmBtn.className = 'remove-btn';
+          rmBtn.textContent = '×';
+          rmBtn.onclick = () => removeMeal(i, mt.key, mealIdx);
+          actDiv.appendChild(cookBtn); actDiv.appendChild(rmBtn);
+          mealDiv.querySelector('.day-meal-body').appendChild(actDiv);
+          slot.appendChild(mealDiv);
+        });
+        const btnRow = document.createElement('div');
+        btnRow.className = 'slot-btns';
+        const addBtn = document.createElement('button');
+        addBtn.className = 'btn btn-ghost btn-sm';
+        addBtn.textContent = ids.length === 0 ? '＋ 追加' : '＋ 副菜など';
+        addBtn.onclick = () => openSelectModal(i, mt.key);
+        btnRow.appendChild(addBtn);
+        if (ids.length === 0) {
+          const skipBtn = document.createElement('button');
+          skipBtn.className = 'btn btn-ghost btn-sm';
+          skipBtn.style.color = 'var(--gray-400)';
+          skipBtn.textContent = '外食/なし';
+          skipBtn.onclick = () => toggleSkip(i, mt.key);
+          btnRow.appendChild(skipBtn);
+        }
+        slot.appendChild(btnRow);
+      }
+      card.appendChild(slot);
+    });
+    grid.appendChild(card);
+  });
+}
+
+function getFreezeWarnings(menu, dayIdx) {
+  if (!menu.ingredients) return [];
+  return menu.ingredients
+    .filter(ing => ing.fridgeDays != null && ing.fridgeDays !== '' && Number(ing.fridgeDays) < dayIdx)
+    .map(ing => ing.name);
+}
+
+function randomFill() {
+  if (menus.length === 0) { toast('先にメニューを登録してください'); return; }
+  const fillCat = document.getElementById('fill-category').value;
+  const pool = fillCat ? menus.filter(m => m.category === fillCat) : menus;
+  if (pool.length === 0) { toast(`「${fillCat}」のメニューがありません`); return; }
+  const wk = currentWeekKey();
+  if (!weekPlan[wk]) weekPlan[wk] = {};
+  const plan = weekPlan[wk];
+  const recentIds = getRecentMenuIds();
+  const hasShortShelf = menu => (menu.ingredients || []).some(ing =>
+    ing.fridgeDays !== '' && ing.fridgeDays != null && Number(ing.fridgeDays) <= 3);
+  const ss = pool.filter(m => !recentIds.has(m.id) && hasShortShelf(m));
+  const nm = pool.filter(m => !recentIds.has(m.id) && !hasShortShelf(m));
+  const fb = pool.filter(m => recentIds.has(m.id));
+  function pickFrom(pools) {
+    for (const p of pools) {
+      if (p.length > 0) {
+        const weights = p.map(m => m.favorite ? 2 : 1);
+        let r = Math.random() * weights.reduce((a,b) => a+b, 0);
+        let idx = 0;
+        while (idx < p.length - 1 && (r -= weights[idx]) > 0) idx++;
+        return p.splice(idx, 1)[0];
+      }
+    }
+    return null;
+  }
+  for (let day = 0; day < 7; day++) {
+    if (!plan[day]) plan[day] = {};
+    MEAL_TYPES.forEach(mt => {
+      const cur = normSlot(plan[day][mt.key]);
+      if (cur.skip || cur.ids.length > 0) return;
+      const menu = day <= 2 ? pickFrom([ss, nm, fb]) : pickFrom([nm, ss, fb]);
+      if (menu) plan[day][mt.key] = [menu.id];
+    });
+  }
+  weekPlan[wk] = plan;
+  save('weekPlan', weekPlan);
+  renderCalendar();
+  toast('🎲 空いているコマを埋めました');
+}
+
+function toggleSkip(dayIdx, mealKey) {
+  const wk = currentWeekKey();
+  if (!weekPlan[wk]) weekPlan[wk] = {};
+  if (!weekPlan[wk][dayIdx]) weekPlan[wk][dayIdx] = {};
+  const cur = normSlot(weekPlan[wk][dayIdx][mealKey]);
+  weekPlan[wk][dayIdx][mealKey] = cur.skip ? [] : 'skip';
+  save('weekPlan', weekPlan);
+  renderCalendar();
+}
+function removeMeal(dayIdx, mealKey, mealIdx) {
+  const wk = currentWeekKey();
+  const cur = normSlot(weekPlan[wk] && weekPlan[wk][dayIdx] ? weekPlan[wk][dayIdx][mealKey] : null);
+  cur.ids.splice(mealIdx, 1);
+  weekPlan[wk][dayIdx][mealKey] = cur.ids;
+  save('weekPlan', weekPlan);
+  renderCalendar();
+}
+function toggleCooked(dateStr, meal, menuId) {
+  const idx = cookHistory.findIndex(h => h.date === dateStr && h.meal === meal && h.menuId === menuId);
+  if (idx >= 0) cookHistory.splice(idx, 1);
+  else cookHistory.push({ date: dateStr, meal, menuId });
+  save('history', cookHistory);
+  renderCalendar();
+}
+function cookedStats(menuId) {
+  const dates = cookHistory.filter(h => h.menuId === menuId).map(h => h.date).sort();
+  return { count: dates.length, last: dates[dates.length - 1] || null };
+}
+function clearWeek() {
+  if (!confirm('この週の献立をクリアしますか？')) return;
+  weekPlan[currentWeekKey()] = {};
+  save('weekPlan', weekPlan);
+  renderCalendar();
+}
+
+// ===================== メニュー選択 =====================
+function openSelectModal(dayIdx, mealType) {
+  document.getElementById('select-day-idx').value = dayIdx;
+  document.getElementById('select-meal-type').value = mealType;
+  document.getElementById('select-search').value = '';
+  openModal('select-modal');
+  renderSelectList();
+}
+function closeSelectModal() { closeModal('select-modal'); }
+function renderSelectList() {
+  const q = document.getElementById('select-search').value.toLowerCase();
+  const recentIds = getRecentMenuIds();
+  const list = document.getElementById('select-menu-list');
+  const filtered = menus.filter(m => m.name.toLowerCase().includes(q))
+    .sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
+  if (filtered.length === 0) {
+    list.innerHTML = '<div style="padding:16px;text-align:center;color:var(--gray-400);">見つかりません</div>';
+    return;
+  }
+  list.innerHTML = '';
+  filtered.forEach(m => {
+    const isRecent = recentIds.has(m.id);
+    const div = document.createElement('div');
+    div.className = 'select-menu-item' + (isRecent ? ' recent' : '');
+    div.innerHTML =
+      (m.image ? imgTag(m.image, 'select-thumb') : '<span class="select-thumb">🍽</span>') +
+      `<span style="flex:1;font-weight:600;">${m.favorite ? '★ ' : ''}${esc(m.name)}</span>` +
+      (m.category ? `<span class="tag tag-menu-cat">${esc(m.category)}</span>` : '') +
+      (isRecent ? '<span style="font-size:0.7rem;color:var(--accent);">最近</span>' : '');
+    div.onclick = () => selectMeal(m.id);
+    list.appendChild(div);
+  });
+}
+function selectMeal(menuId) {
+  const dayIdx = Number(document.getElementById('select-day-idx').value);
+  const mealType = document.getElementById('select-meal-type').value;
+  const wk = currentWeekKey();
+  if (!weekPlan[wk]) weekPlan[wk] = {};
+  if (!weekPlan[wk][dayIdx]) weekPlan[wk][dayIdx] = {};
+  const cur = normSlot(weekPlan[wk][dayIdx][mealType]);
+  const ids = cur.skip ? [] : cur.ids;
+  if (!ids.includes(menuId)) ids.push(menuId);
+  weekPlan[wk][dayIdx][mealType] = ids;
+  save('weekPlan', weekPlan);
+  closeSelectModal();
+  renderCalendar();
+}
+function clearMeal() {
+  const dayIdx = Number(document.getElementById('select-day-idx').value);
+  const mealType = document.getElementById('select-meal-type').value;
+  const wk = currentWeekKey();
+  if (weekPlan[wk] && weekPlan[wk][dayIdx]) weekPlan[wk][dayIdx][mealType] = [];
+  save('weekPlan', weekPlan);
+  closeSelectModal();
+  renderCalendar();
+}
+
+// ===================== レシピ詳細 =====================
+let detailMenuId = null;
+function openDetailModal(menuId) {
+  const m = getMenuById(menuId);
+  if (!m) return;
+  detailMenuId = menuId;
+  const stats = cookedStats(m.id);
+  const ings = (m.ingredients || []).map(i =>
+    `<tr><td>${esc(i.name)}</td><td style="text-align:right;white-space:nowrap;">${esc((i.amount||'') + (i.unit||''))}</td></tr>`).join('');
+  const steps = (m.steps || []).map(s => `<li>${esc(s)}</li>`).join('');
+  document.getElementById('detail-body').innerHTML = `
+    ${m.image ? imgTag(m.image, '', 'style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:12px;"') : ''}
+    <div style="font-size:1.1rem;font-weight:700;margin-bottom:8px;">${m.favorite ? '★ ' : ''}${esc(m.name)}</div>
+    <div class="row" style="gap:6px;margin-bottom:10px;">
+      ${m.category ? `<span class="tag tag-menu-cat">${esc(m.category)}</span>` : ''}
+      ${m.servings ? `<span class="tag">${m.servings}人分</span>` : ''}
+      ${stats.count ? `<span class="tag">🍳 ${stats.count}回（最終 ${stats.last.slice(5).replace('-','/')}）</span>` : ''}
+    </div>
+    ${m.memo ? `<div style="font-size:0.85rem;color:var(--gray-600);white-space:pre-wrap;">${esc(m.memo)}</div>` : ''}
+    ${ings ? `<div class="detail-h">🧾 材料${m.servings ? `（${m.servings}人分）` : ''}</div><table class="detail-table">${ings}</table>` : ''}
+    ${steps ? `<div class="detail-h">👨‍🍳 作り方</div><ol class="detail-steps">${steps}</ol>` : ''}
+    ${!ings && !steps ? `<div style="font-size:0.85rem;color:var(--gray-400);margin-top:10px;">材料・作り方は未登録です。「✏ 編集」からレシピURLを貼って「🔍 取得」すると取り込めます。</div>` : ''}
+    ${m.recipeUrl ? `<a class="btn btn-ghost btn-block" style="margin-top:14px;text-decoration:none;" href="${esc(m.recipeUrl)}" target="_blank" rel="noopener">🔗 レシピページを開く↗</a>` : ''}
+  `;
+  openModal('detail-modal');
+}
+function closeDetailModal() { closeModal('detail-modal'); detailMenuId = null; }
+function editFromDetail() { const id = detailMenuId; closeDetailModal(); openMenuModal(id); }
+
+// ===================== モーダル共通 =====================
+function openModal(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (!document.querySelector('.modal-overlay.open')) document.body.style.overflow = '';
+}
+
+// ===================== URLから追加（クイック登録） =====================
+function openQuickAdd() {
+  document.getElementById('quick-url').value = '';
+  document.getElementById('quick-status').textContent = '';
+  document.getElementById('quick-status').className = 'fetch-status';
+  openModal('quick-modal');
+}
+function closeQuickAdd() { closeModal('quick-modal'); }
+
+async function quickAddFetch() {
+  const url = document.getElementById('quick-url').value.trim();
+  const status = document.getElementById('quick-status');
+  const btn = document.getElementById('quick-btn');
+  if (!url) { toast('レシピURLを入力してください'); return; }
+  status.className = 'fetch-status';
+  btn.disabled = true;
+  try {
+    const d = await fetchRecipeData(url, msg => { status.textContent = msg; });
+    closeQuickAdd();
+    openMenuModal();
+    document.getElementById('menu-url').value = url;
+    applyFetched(d);
+    document.getElementById('fetch-status').textContent = summarizeFetched(d);
+    toast('読み取りました。内容を確認して保存してください');
+  } catch (e) {
+    status.className = 'fetch-status error';
+    status.textContent = '❌ ' + e.message;
+  } finally { btn.disabled = false; }
+}
+
+// ===================== メニュー編集 =====================
+let ingredientCount = 0;
+function openMenuModal(menuId) {
+  openModal('menu-modal');
+  document.getElementById('ingredient-list').innerHTML = '';
+  document.getElementById('fetch-status').textContent = '';
+  document.getElementById('fetch-status').className = 'fetch-status';
+  document.getElementById('menu-cat-datalist').innerHTML =
+    allMenuCategories().map(c => `<option value="${esc(c)}">`).join('');
+  ingredientCount = 0;
+  const set = (id, v) => document.getElementById(id).value = v;
+  if (menuId) {
+    const m = getMenuById(menuId);
+    document.getElementById('menu-modal-title').textContent = 'メニューを編集';
+    set('edit-menu-id', menuId); set('menu-name', m.name); set('menu-category', m.category || '');
+    set('menu-servings', m.servings || ''); set('menu-url', m.recipeUrl || '');
+    set('menu-memo', m.memo || ''); set('menu-steps', (m.steps || []).join('\n'));
+    setMenuImage(m.image || '');
+    (m.ingredients || []).forEach(addIngredientRow);
+  } else {
+    document.getElementById('menu-modal-title').textContent = 'メニューを追加';
+    ['edit-menu-id','menu-name','menu-category','menu-servings','menu-url','menu-memo','menu-steps'].forEach(id => set(id, ''));
+    setMenuImage('');
+    addIngredientRow();
+  }
+  document.querySelector('#menu-modal .modal-body').scrollTop = 0;
+}
+function closeMenuModal() { closeModal('menu-modal'); }
+
+function setMenuImage(url) {
+  document.getElementById('menu-image').value = url;
+  document.getElementById('menu-image-group').style.display = url ? 'block' : 'none';
+  const prev = document.getElementById('menu-image-preview');
+  prev.onerror = () => { if (!prev.dataset.fb) { prev.dataset.fb = 1; prev.src = imgFallback(url); } };
+  prev.dataset.fb = '';
+  prev.src = url ? imgSrc(url) : '';
+}
+function clearMenuImage() { setMenuImage(''); }
+
+function applyFetched(d) {
+  const nameEl = document.getElementById('menu-name');
+  if (d.title && !nameEl.value.trim()) nameEl.value = d.title;
+  if (d.image) setMenuImage(d.image);
+  const memoEl = document.getElementById('menu-memo');
+  if (d.description && !memoEl.value.trim()) memoEl.value = d.description;
+  const servEl = document.getElementById('menu-servings');
+  if (d.servings && !servEl.value) servEl.value = d.servings;
+  const stepsEl = document.getElementById('menu-steps');
+  if (d.steps && d.steps.length && !stepsEl.value.trim()) stepsEl.value = d.steps.join('\n');
+  if (d.ingredients && d.ingredients.length) {
+    const hasExisting = [...document.querySelectorAll('#ingredient-list [data-field=name]')].some(i => i.value.trim());
+    if (!hasExisting) {
+      document.getElementById('ingredient-list').innerHTML = '';
+      d.ingredients.forEach(line => addIngredientRow(typeof line === 'string' ? parseIngredientLine(line) : line));
+      d._added = d.ingredients.length;
+    }
+  }
+}
+function summarizeFetched(d) {
+  const parts = [];
+  if (d.title) parts.push('タイトル');
+  if (d.image) parts.push('写真');
+  if (d.servings) parts.push(`${d.servings}人分`);
+  if (d._added) parts.push(`材料${d._added}件`);
+  if (d.steps && d.steps.length) parts.push(`作り方${d.steps.length}手順`);
+  return parts.length ? `✅ 取得: ${parts.join('・')}（確認して保存してください）` : '取得できる情報がありませんでした';
+}
+
+async function fetchRecipe() {
+  const url = document.getElementById('menu-url').value.trim();
+  const status = document.getElementById('fetch-status');
+  const btn = document.getElementById('fetch-btn');
+  if (!url) { toast('先にレシピURLを入力してください'); return; }
+  status.className = 'fetch-status';
+  btn.disabled = true;
+  try {
+    const d = await fetchRecipeData(url, msg => { status.textContent = msg; });
+    applyFetched(d);
+    status.textContent = summarizeFetched(d);
+  } catch (e) {
+    status.className = 'fetch-status error';
+    status.textContent = '❌ ' + e.message;
+  } finally { btn.disabled = false; }
+}
+
+function addIngredientRow(ing = {}) {
+  const id = ingredientCount++;
+  const row = document.createElement('div');
+  row.className = 'ing-card';
+  row.id = 'ing-row-' + id;
+  const catOptions = CATEGORIES.map(c => `<option value="${c}" ${ing.category===c?'selected':''}>${c}</option>`).join('');
+  row.innerHTML = `
+    <div class="ing-r1">
+      <input type="text" placeholder="食材名" value="${esc(ing.name||'')}" data-field="name" onchange="autofillIngredientRow(this)" style="flex:1;">
+      <button class="remove-btn" onclick="document.getElementById('ing-row-${id}').remove()">×</button>
+    </div>
+    <div class="ing-r2">
+      <div><span class="ing-lbl">分量</span><input type="text" placeholder="100" value="${esc(ing.amount||'')}" data-field="amount"></div>
+      <div><span class="ing-lbl">単位</span><input type="text" placeholder="g" value="${esc(ing.unit||'')}" data-field="unit"></div>
+      <div><span class="ing-lbl">カテゴリ</span><select data-field="category">${catOptions}</select></div>
+    </div>
+    <div class="ing-r3">
+      <div><span class="ing-lbl">冷蔵で持つ日数</span><input type="number" inputmode="numeric" placeholder="3" min="0" value="${ing.fridgeDays ?? ''}" data-field="fridgeDays"></div>
+      <div><span class="ing-lbl">冷凍で持つ日数</span><input type="number" inputmode="numeric" placeholder="30" min="0" value="${ing.freezeDays ?? ''}" data-field="freezeDays"></div>
+    </div>`;
+  document.getElementById('ingredient-list').appendChild(row);
+}
+function autofillIngredientRow(nameInput) {
+  const row = nameInput.closest('.ing-card');
+  const name = nameInput.value.trim();
+  if (!name) return;
+  const guess = guessIngredient(name);
+  const catSel = row.querySelector('[data-field=category]');
+  const fridge = row.querySelector('[data-field=fridgeDays]');
+  const freeze = row.querySelector('[data-field=freezeDays]');
+  if (catSel.value === 'その他' || catSel.value === '') catSel.value = guess.category;
+  if (fridge.value === '' && guess.fridgeDays != null) fridge.value = guess.fridgeDays;
+  if (freeze.value === '' && guess.freezeDays != null) freeze.value = guess.freezeDays;
+}
+
+function saveMenu() {
+  const name = document.getElementById('menu-name').value.trim();
+  if (!name) { toast('料理名を入力してください'); return; }
+  const ingredients = [];
+  document.querySelectorAll('#ingredient-list .ing-card').forEach(row => {
+    const n = row.querySelector('[data-field=name]').value.trim();
+    if (!n) return;
+    ingredients.push({
+      name: n,
+      amount: row.querySelector('[data-field=amount]').value.trim(),
+      unit: row.querySelector('[data-field=unit]').value.trim(),
+      category: row.querySelector('[data-field=category]').value,
+      fridgeDays: row.querySelector('[data-field=fridgeDays]').value,
+      freezeDays: row.querySelector('[data-field=freezeDays]').value,
+    });
+  });
+  const editId = document.getElementById('edit-menu-id').value;
+  const fields = {
+    name, ingredients,
+    category: document.getElementById('menu-category').value.trim(),
+    servings: Number(document.getElementById('menu-servings').value) || null,
+    recipeUrl: document.getElementById('menu-url').value.trim(),
+    image: document.getElementById('menu-image').value,
+    memo: document.getElementById('menu-memo').value,
+    steps: document.getElementById('menu-steps').value.split('\n').map(s => s.trim()).filter(Boolean),
+  };
+  if (editId) {
+    const idx = menus.findIndex(m => m.id === editId);
+    if (idx >= 0) menus[idx] = Object.assign({}, menus[idx], fields);
+  } else {
+    menus.push(Object.assign({ id: Date.now().toString() }, fields, { createdAt: Date.now() }));
+  }
+  save('menus', menus);
+  closeMenuModal();
+  showPage('menus');
+  toast('保存しました');
+}
+function toggleFavorite(menuId) {
+  const m = getMenuById(menuId);
+  if (!m) return;
+  m.favorite = !m.favorite;
+  save('menus', menus);
+  renderMenuList();
+}
+function deleteMenu(menuId) {
+  if (!confirm('このメニューを削除しますか？')) return;
+  menus = menus.filter(m => m.id !== menuId);
+  save('menus', menus);
+  renderMenuList();
+}
+
+// ===================== メニュー一覧 =====================
+let menuCatFilter = '';
+function setMenuCatFilter(cat) { menuCatFilter = cat; renderMenuList(); }
+function renderMenuList() {
+  const chips = document.getElementById('menu-cat-chips');
+  const cats = [...new Set(menus.map(m => m.category).filter(Boolean))];
+  chips.innerHTML = [`<button class="chip ${menuCatFilter===''?'active':''}" onclick="setMenuCatFilter('')">すべて (${menus.length})</button>`]
+    .concat(cats.map(c => `<button class="chip ${menuCatFilter===c?'active':''}" onclick="setMenuCatFilter('${escArg(c)}')">${esc(c)}</button>`))
+    .join('');
+
+  const q = (document.getElementById('menu-search').value || '').toLowerCase();
+  const list = document.getElementById('menu-list');
+  const filtered = menus.filter(m => m.name.toLowerCase().includes(q) && (!menuCatFilter || m.category === menuCatFilter));
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">🍴</div><p>メニューがありません。<br>上のボタンから登録してください。</p></div>`;
+    return;
+  }
+  list.innerHTML = '';
+  filtered.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'menu-item';
+    const shortShelf = (m.ingredients||[]).filter(i => i.fridgeDays !== '' && i.fridgeDays != null && Number(i.fridgeDays) <= 3);
+    const uniqTags = [...new Set((m.ingredients||[]).map(i => i.category))].filter(Boolean)
+      .map(c => `<span class="tag tag-cat">${esc(c)}</span>`).join('');
+    const stats = cookedStats(m.id);
+    div.innerHTML = `
+      ${m.image ? imgTag(m.image, 'menu-thumb', `onclick="openDetailModal('${escArg(m.id)}')"`) : ''}
+      <div class="menu-item-body">
+        <div class="menu-item-name">
+          <button class="star-btn ${m.favorite ? 'on' : ''}" onclick="toggleFavorite('${escArg(m.id)}')">${m.favorite ? '★' : '☆'}</button>
+          <span class="clickable" onclick="openDetailModal('${escArg(m.id)}')">${esc(m.name)}</span>
+        </div>
+        <div class="menu-item-meta">
+          ${m.category ? `<span class="tag tag-menu-cat">${esc(m.category)}</span> ` : ''}
+          ${m.servings ? `${m.servings}人分・` : ''}食材 ${(m.ingredients||[]).length}種
+          ${(m.steps||[]).length ? `・作り方${m.steps.length}手順` : ''}
+          ${shortShelf.length ? `・<span style="color:var(--accent)">⚡日持ち短め${shortShelf.length}</span>` : ''}
+          ${stats.count ? `・🍳${stats.count}回（${stats.last.slice(5).replace('-','/')}）` : ''}
+        </div>
+        <div class="menu-item-tags">${uniqTags}</div>
+      </div>
+      <div class="menu-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openMenuModal('${escArg(m.id)}')">編集</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteMenu('${escArg(m.id)}')">削除</button>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+// ===================== 買い物リスト =====================
+let shoppingFilter = '';
+let pantryDetailsOpen = false;
+function setShoppingFilter(f) { shoppingFilter = f; renderShopping(); }
+function toggleNetFlag(name) {
+  if (netFlags[name]) delete netFlags[name]; else netFlags[name] = true;
+  save('netFlags', netFlags); renderShopping();
+}
+function togglePantryFlag(name) {
+  if (pantryFlags[name]) delete pantryFlags[name]; else pantryFlags[name] = true;
+  save('pantryFlags', pantryFlags); renderShopping();
+}
+function parseAmount(s) {
+  s = String(s ?? '').trim();
+  if (!s) return null;
+  const frac = s.match(/^(\d+)\/(\d+)$/);
+  if (frac) return Number(frac[1]) / Number(frac[2]);
+  const mixed = s.match(/^(\d+)と(\d+)\/(\d+)$/);
+  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+  return /^[\d.]+$/.test(s) ? parseFloat(s) : null;
+}
+function fmtNum(n) { return Math.round(n * 100) / 100; }
+function scaleAmount(raw, factor) {
+  const n = parseAmount(raw);
+  if (n != null) return n * factor;
+  const s = String(raw ?? '').trim();
+  const m = s.match(/^(大さじ|小さじ|カップ|大|小)([\d.\/]+)$/);
+  if (m && factor !== 1) {
+    const v = parseAmount(m[2]);
+    if (v != null) return m[1] + fmtNum(v * factor);
+  }
+  return s;
+}
+
+function renderShopping() {
+  const ws = getWeekStart(currentWeekOffset);
+  const we = new Date(ws); we.setDate(we.getDate()+6);
+  document.getElementById('shopping-week-label').textContent =
+    `${ws.getMonth()+1}/${ws.getDate()} 〜 ${we.getMonth()+1}/${we.getDate()}`;
+  const wk = currentWeekKey();
+  const plan = weekPlan[wk] || {};
+
+  const map = {};
+  let scalingUsed = false;
+  for (let day = 0; day < 7; day++) {
+    const dayData = plan[day] || {};
+    MEAL_TYPES.forEach(mt => {
+      normSlot(dayData[mt.key]).ids.forEach(menuId => {
+        const menu = getMenuById(menuId);
+        if (!menu) return;
+        const factor = (settings.familySize > 0 && menu.servings > 0) ? settings.familySize / menu.servings : 1;
+        if (factor !== 1) scalingUsed = true;
+        (menu.ingredients || []).forEach(ing => {
+          const key = ing.name + '|' + ing.unit + '|' + ing.category;
+          if (!map[key]) map[key] = { name: ing.name, unit: ing.unit, category: ing.category,
+            amounts: [], lastDay: day, fridgeDays: ing.fridgeDays, freezeDays: ing.freezeDays };
+          const entry = map[key];
+          entry.amounts.push(scaleAmount(ing.amount, factor));
+          if (day > entry.lastDay) entry.lastDay = day;
+          if (ing.fridgeDays !== '' && ing.fridgeDays != null) {
+            if (entry.fridgeDays === '' || entry.fridgeDays == null || Number(ing.fridgeDays) < Number(entry.fridgeDays)) {
+              entry.fridgeDays = ing.fridgeDays; entry.freezeDays = ing.freezeDays;
+            }
+          }
+        });
+      });
+    });
+  }
+
+  const byCategory = {};
+  CATEGORIES.forEach(c => byCategory[c] = []);
+  Object.values(map).forEach(entry => {
+    const cat = byCategory[entry.category] ? entry.category : 'その他';
+    const nums = entry.amounts.filter(a => typeof a === 'number');
+    const strs = [...new Set(entry.amounts.filter(a => typeof a === 'string' && a !== ''))];
+    const parts = [];
+    if (nums.length) parts.push(fmtNum(nums.reduce((a,b) => a+b, 0)) + (entry.unit || ''));
+    if (strs.length) parts.push(strs.join('、'));
+    const hasFridge = entry.fridgeDays !== '' && entry.fridgeDays != null;
+    const fridgeShort = hasFridge && Number(entry.fridgeDays) < entry.lastDay;
+    const hasFreeze = entry.freezeDays !== '' && entry.freezeDays != null;
+    const needsFreeze = fridgeShort && hasFreeze && Number(entry.freezeDays) >= entry.lastDay;
+    byCategory[cat].push(Object.assign({}, entry, { totalStr: parts.join(' + '), needsFreeze, shelfWarning: fridgeShort && !needsFreeze }));
+  });
+  (extraShopping[wk] || []).forEach(x => {
+    const cat = byCategory[x.category] ? x.category : 'その他';
+    byCategory[cat].push({ name: x.name, unit: '', totalStr: x.amount || '', manual: true, extraId: x.id, needsFreeze: false, shelfWarning: false });
+  });
+
+  const note = document.getElementById('shopping-scale-note');
+  if (scalingUsed) {
+    note.style.display = 'block';
+    note.textContent = `👨‍👩‍👧‍👦 分量は家族 ${settings.familySize}人分 に換算済み（人数は ⚙ 設定で変更）`;
+  } else note.style.display = 'none';
+  const extraCatSel = document.getElementById('extra-category');
+  if (!extraCatSel.options.length) {
+    extraCatSel.innerHTML = CATEGORIES.map(c => `<option value="${c}" ${c==='その他'?'selected':''}>${c}</option>`).join('');
+  }
+
+  const allItems = Object.values(byCategory).flat();
+  const mainItems = allItems.filter(i => !pantryFlags[i.name]);
+  const pantryItems = allItems.filter(i => pantryFlags[i.name]);
+  const netCount = mainItems.filter(i => netFlags[i.name]).length;
+  document.getElementById('shopping-filter-chips').innerHTML = allItems.length === 0 ? '' : [
+    `<button class="chip ${shoppingFilter===''?'active':''}" onclick="setShoppingFilter('')">すべて (${mainItems.length})</button>`,
+    `<button class="chip ${shoppingFilter==='store'?'active':''}" onclick="setShoppingFilter('store')">🏪 店 (${mainItems.length - netCount})</button>`,
+    `<button class="chip ${shoppingFilter==='net'?'active':''}" onclick="setShoppingFilter('net')">💻 ネット (${netCount})</button>`,
+  ].join('');
+
+  const container = document.getElementById('shopping-list');
+  if (allItems.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">🛒</div><p>この週の献立がまだ登録されていません。<br>「📅 献立」タブで設定してください。</p></div>`;
+    return;
+  }
+  container.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const items = byCategory[cat].filter(i =>
+      !pantryFlags[i.name] &&
+      (shoppingFilter === '' || (shoppingFilter === 'net' ? !!netFlags[i.name] : !netFlags[i.name])));
+    if (items.length === 0) return;
+    const sec = document.createElement('div');
+    sec.className = 'category-section';
+    sec.innerHTML = `<div class="category-title">${catEmoji(cat)} ${cat}</div>`;
+    items.sort((a,b) => a.name.localeCompare(b.name,'ja')).forEach(item => {
+      const ck = item.name + '|' + (item.unit || '');
+      const checked = checkedItems[ck];
+      const isNet = !!netFlags[item.name];
+      const stock = stockItems.find(s => s.name === item.name);
+      const div = document.createElement('div');
+      div.className = 'shopping-item' + (item.needsFreeze ? ' freeze' : '') + (checked ? ' checked' : '');
+      div.innerHTML = `
+        <input type="checkbox" class="shopping-check" ${checked?'checked':''} onchange="toggleCheck('${escArg(ck)}', this.checked, this.closest('.shopping-item'))">
+        <span class="shopping-name">${esc(item.name)}${item.manual ? ' <span style="font-size:0.68rem;color:var(--gray-400);">(買い足し)</span>' : ''}</span>
+        ${stock ? `<span class="stock-badge">🧊 残${esc(stock.amount || 'あり')}</span>` : ''}
+        <span class="shopping-amount">${esc(item.totalStr || '適量')}</span>
+        ${item.needsFreeze ? `<span class="freeze-badge">❄ 冷凍推奨</span>` : ''}
+        ${item.shelfWarning ? `<span class="badge badge-warn">⚠ 日持ち注意</span>` : ''}
+        <button class="pin-btn" title="常備品にする" onclick="togglePantryFlag('${escArg(item.name)}')">📌</button>
+        <button class="net-btn ${isNet?'on':''}" onclick="toggleNetFlag('${escArg(item.name)}')">${isNet ? '💻' : '🏪'}</button>
+        ${isNet ? `<a class="net-search-link" href="${esc(netSearchUrl(item.name))}" target="_blank" rel="noopener">🔍</a>` : ''}
+        ${item.manual ? `<button class="remove-btn" onclick="removeExtraItem('${escArg(item.extraId)}')">×</button>` : ''}`;
+      sec.appendChild(div);
+      if (item.needsFreeze || item.shelfWarning) {
+        const reason = document.createElement('div');
+        reason.className = 'freeze-reason';
+        reason.textContent = item.needsFreeze
+          ? `冷蔵${item.fridgeDays}日・${DAY_NAMES[item.lastDay]}曜に使用 → 買ったら冷凍へ`
+          : `冷蔵${item.fridgeDays}日・${DAY_NAMES[item.lastDay]}曜に使用 → 使う直前に購入を`;
+        sec.appendChild(reason);
+      }
+    });
+    container.appendChild(sec);
+  });
+
+  if (pantryItems.length > 0) {
+    const det = document.createElement('details');
+    det.className = 'pantry-details';
+    det.open = pantryDetailsOpen;
+    det.addEventListener('toggle', () => { pantryDetailsOpen = det.open; });
+    det.innerHTML = `<summary>📌 常備品 (${pantryItems.length}) — 切れていたらチェック</summary>`;
+    pantryItems.sort((a,b) => a.name.localeCompare(b.name,'ja')).forEach(item => {
+      const ck = item.name + '|' + (item.unit || '');
+      const div = document.createElement('div');
+      div.className = 'shopping-item' + (checkedItems[ck] ? ' checked' : '');
+      div.innerHTML = `
+        <input type="checkbox" class="shopping-check" ${checkedItems[ck]?'checked':''} onchange="toggleCheck('${escArg(ck)}', this.checked, this.closest('.shopping-item'))">
+        <span class="shopping-name">${esc(item.name)}</span>
+        <span class="shopping-amount">${esc(item.totalStr || '')}</span>
+        <button class="pin-btn on" onclick="togglePantryFlag('${escArg(item.name)}')">📌</button>`;
+      det.appendChild(div);
+    });
+    container.appendChild(det);
+  }
+}
+function toggleCheck(key, val, el) {
+  checkedItems[key] = val;
+  save('checkedItems', checkedItems);
+  el.classList.toggle('checked', val);
+}
+function clearChecked() { checkedItems = {}; save('checkedItems', checkedItems); renderShopping(); }
+function addExtraItem() {
+  const name = document.getElementById('extra-name').value.trim();
+  if (!name) return;
+  const wk = currentWeekKey();
+  if (!extraShopping[wk]) extraShopping[wk] = [];
+  extraShopping[wk].push({ id: Date.now().toString(), name,
+    amount: document.getElementById('extra-amount').value.trim(),
+    category: document.getElementById('extra-category').value });
+  document.getElementById('extra-name').value = '';
+  document.getElementById('extra-amount').value = '';
+  save('extraShopping', extraShopping);
+  renderShopping();
+}
+function removeExtraItem(id) {
+  const wk = currentWeekKey();
+  extraShopping[wk] = (extraShopping[wk] || []).filter(x => x.id !== id);
+  save('extraShopping', extraShopping);
+  renderShopping();
+}
+async function copyShopping() {
+  const title = shoppingFilter === 'net' ? '💻 ネットスーパーで買うもの '
+    : shoppingFilter === 'store' ? '🏪 店で買うもの ' : '🛒 買い物リスト ';
+  const lines = [title + document.getElementById('shopping-week-label').textContent];
+  document.querySelectorAll('#shopping-list .category-section').forEach(sec => {
+    lines.push('');
+    lines.push('■' + sec.querySelector('.category-title').textContent.trim());
+    sec.querySelectorAll('.shopping-item').forEach(it => {
+      const name = it.querySelector('.shopping-name').textContent.replace('(買い足し)','').trim();
+      const amt = it.querySelector('.shopping-amount') ? it.querySelector('.shopping-amount').textContent.trim() : '';
+      const mark = it.querySelector('.freeze-badge') ? ' ❄冷凍推奨' : (it.querySelector('.badge-warn') ? ' ⚠日持ち注意' : '');
+      lines.push(`${it.classList.contains('checked') ? '✔' : '□'} ${name} ${amt}${mark}`);
+    });
+  });
+  const text = lines.join('\n');
+  try { await navigator.clipboard.writeText(text); toast('コピーしました。LINE等に貼り付けできます'); }
+  catch { prompt('以下を選択してコピーしてください:', text); }
+}
+
+// ===================== 在庫メモ =====================
+function stockDaysLeft(item) {
+  const g = guessIngredient(item.name);
+  if (g.fridgeDays == null || g.fridgeDays === '') return null;
+  const passed = Math.floor((new Date() - new Date(item.date + 'T00:00:00')) / 86400000);
+  return Number(g.fridgeDays) - passed;
+}
+function renderStock() {
+  const list = document.getElementById('stock-list');
+  if (stockItems.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">🧊</div><p>在庫メモはまだありません。</p></div>`;
+    return;
+  }
+  list.innerHTML = '';
+  [...stockItems].sort((a, b) => (stockDaysLeft(a) ?? 999) - (stockDaysLeft(b) ?? 999)).forEach(s => {
+    const left = stockDaysLeft(s);
+    let badge = '';
+    if (left != null) {
+      const cls = left < 0 ? 'days-over' : left <= 1 ? 'days-soon' : 'days-ok';
+      badge = `<span class="days-badge ${cls}">${left < 0 ? `期限注意（${-left}日超過）` : `目安あと${left}日`}</span>`;
+    }
+    const div = document.createElement('div');
+    div.className = 'shopping-item';
+    div.innerHTML = `
+      <span style="font-size:1.05rem;">${catEmoji(guessIngredient(s.name).category)}</span>
+      <span class="shopping-name">${esc(s.name)}</span>
+      <input type="text" value="${esc(s.amount || '')}" placeholder="残り量" style="width:110px;flex:0 0 auto;padding:6px 8px;" onchange="updateStockAmount('${escArg(s.id)}', this.value)">
+      <span style="font-size:0.7rem;color:var(--gray-400);">${s.date.slice(5).replace('-','/')}〜</span>
+      ${badge}
+      <button class="remove-btn" onclick="removeStockItem('${escArg(s.id)}')">×</button>`;
+    list.appendChild(div);
+  });
+}
+function addStockItem() {
+  const name = document.getElementById('stock-name').value.trim();
+  if (!name) return;
+  stockItems.push({ id: Date.now().toString(), name,
+    amount: document.getElementById('stock-amount').value.trim(), date: localDateStr(new Date()) });
+  document.getElementById('stock-name').value = '';
+  document.getElementById('stock-amount').value = '';
+  save('stockItems', stockItems);
+  renderStock();
+}
+function updateStockAmount(id, val) {
+  const item = stockItems.find(s => s.id === id);
+  if (!item) return;
+  item.amount = val.trim();
+  save('stockItems', stockItems);
+}
+function removeStockItem(id) {
+  stockItems = stockItems.filter(s => s.id !== id);
+  save('stockItems', stockItems);
+  renderStock();
+}
+
+// ===================== 設定・データ管理 =====================
+function openSettings() {
+  document.getElementById('setting-family').value = settings.familySize;
+  document.getElementById('setting-exclude').value = settings.excludeWeeks;
+  document.getElementById('setting-netsuper').value = settings.netSuperBase || DEFAULT_SETTINGS.netSuperBase;
+  const info = document.getElementById('storage-info');
+  info.textContent = `メニュー ${menus.length}件・調理履歴 ${cookHistory.length}件・在庫 ${stockItems.length}件` +
+    (serverMode ? '／Macのサーバーと同期中' : '／この端末に保存');
+  openModal('settings-modal');
+}
+function closeSettings() { closeModal('settings-modal'); }
+function saveSettings() {
+  settings.familySize = Math.max(1, Number(document.getElementById('setting-family').value) || 4);
+  settings.excludeWeeks = Math.max(0, Number(document.getElementById('setting-exclude').value) || 0);
+  settings.netSuperBase = document.getElementById('setting-netsuper').value.trim() || DEFAULT_SETTINGS.netSuperBase;
+  save('settings', settings);
+  closeSettings();
+  const active = (document.querySelector('.page.active').id || '').replace('page-', '') || 'calendar';
+  showPage(active);
+  toast('設定を保存しました');
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(collectAll(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `kondate-backup-${localDateStr(new Date())}.json`;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('バックアップを書き出しました');
+}
+function importData(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if (!d || !Array.isArray(d.menus)) throw new Error('形式が違います');
+      if (!confirm(`メニュー${d.menus.length}件のデータを取り込みます。\n今のデータは置き換わります。よろしいですか？`)) return;
+      applyAll(d);
+      if (serverMode) pushToServer();
+      showPage('calendar');
+      toast('データを取り込みました');
+    } catch (e) { alert('取り込めませんでした: ' + e.message); }
+    finally { input.value = ''; }
+  };
+  reader.readAsText(file);
+}
+
+// ===================== 起動 =====================
+['menu-modal','select-modal','settings-modal','detail-modal','quick-modal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(id); });
+});
+document.getElementById('quick-url').addEventListener('keydown', e => { if (e.key === 'Enter') quickAddFetch(); });
+
+boot();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
