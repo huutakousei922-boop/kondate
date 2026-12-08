@@ -229,10 +229,47 @@
   .toast.show { opacity: 1; }
   hr.divider { border: none; border-top: 1px solid var(--gray-200); margin: 14px 0; }
 
+  /* ===== BOARD（札のボード） ===== */
+  .lunch-toggle { margin-left: auto; border: 1px dashed var(--gray-400); background: #fff; color: var(--gray-600);
+    border-radius: 12px; font-size: 0.7rem; padding: 2px 8px; cursor: pointer; }
+  .lunch-toggle.on { border-style: solid; border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .slot-strip { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 6px; margin-bottom: 10px; }
+  .slot-row { display: flex; align-items: center; gap: 6px; padding: 6px 6px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; min-height: 38px; }
+  .slot-row + .slot-row { margin-top: 2px; }
+  .slot-row.target { border-color: var(--accent); background: #fff7ed; }
+  .slot-row .slot-when { flex: 0 0 74px; font-size: 0.78rem; font-weight: 700; color: var(--gray-600); white-space: nowrap; }
+  .slot-row .slot-when .sun { color: #dc2626; } .slot-row .slot-when .sat { color: #2563eb; }
+  .slot-row .slot-items { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+  .slot-row .slot-empty { color: var(--gray-400); font-size: 0.8rem; }
+  .slot-pill { display: inline-flex; align-items: center; gap: 2px; background: var(--gray-100); border-radius: 6px;
+    padding: 2px 4px 2px 7px; font-size: 0.8rem; font-weight: 600; border-left: 4px solid var(--gray-400); }
+  .slot-pill button { border: none; background: none; color: var(--gray-400); font-size: 0.9rem; padding: 0 4px; cursor: pointer; }
+  .board-hint { font-size: 0.8rem; color: var(--gray-600); margin: 0 2px 8px; }
+  .board-hint b { color: var(--accent); }
+  .board-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .board-box { background: #fdfdfb; border: 2px solid #374151; border-radius: 6px; padding: 8px 8px 10px; }
+  .board-box-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .board-mark { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid #374151; display: flex;
+    align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; background: #fff; flex-shrink: 0; }
+  .board-mark.wide { width: auto; padding: 0 8px; border-radius: 17px; font-size: 0.85rem; }
+  .board-box-head .cnt { font-size: 0.75rem; color: var(--gray-400); flex: 1; }
+  .board-add { border: 1px dashed var(--gray-400); background: none; border-radius: 6px; font-size: 0.75rem; color: var(--gray-600); padding: 3px 8px; cursor: pointer; }
+  .fuda-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fuda { position: relative; background: #fff; border: 1px solid #c9c9c2; box-shadow: 1px 2px 0 rgba(0,0,0,0.08);
+    padding: 7px 10px; font-size: 0.86rem; font-weight: 600; letter-spacing: 0.04em; cursor: pointer; user-select: none;
+    -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 2px; line-height: 1.3; }
+  .fuda:active { transform: scale(0.96); }
+  .fuda.used { opacity: 0.45; }
+  .fuda .used-day { position: absolute; top: -7px; right: -6px; background: var(--accent); color: #fff; font-size: 0.62rem;
+    border-radius: 8px; padding: 0 5px; font-weight: 700; }
+  .fuda .fav { color: #f59e0b; }
+  .fuda .recent { font-size: 0.65rem; color: var(--gray-400); font-weight: 500; }
+
   /* ===== TABLET / DESKTOP ===== */
   @media (min-width: 760px) {
     .tabbar { max-width: 620px; margin: 0 auto; border-radius: 14px 14px 0 0; border: 1px solid var(--gray-200); border-bottom: none; box-shadow: 0 -2px 12px rgba(0,0,0,0.06); }
     .calendar-grid { grid-template-columns: repeat(7, 1fr); align-items: start; }
+    .board-grid { grid-template-columns: 1fr 1fr; }
     .page { padding: 20px 16px; }
     .card { padding: 20px; }
     .modal-overlay.open { display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -253,6 +290,7 @@
 
 <header class="appbar">
   <h1 id="appbar-title">🍽 家族の献立</h1>
+  <span id="sync-badge" class="bar-btn" style="display:none;padding:7px 8px;" onclick="openSettings()"></span>
   <button class="bar-btn" onclick="openSettings()" title="設定">⚙</button>
 </header>
 
@@ -265,12 +303,23 @@
     <button class="btn btn-ghost btn-sm" onclick="goToThisWeek()">今週</button>
   </div>
   <div class="row" style="margin-bottom:10px;">
-    <select id="fill-category" style="flex:1;min-width:130px;"></select>
-    <button class="btn btn-accent btn-sm" onclick="randomFill()">🎲 自動で埋める</button>
+    <button class="btn btn-accent btn-sm" style="flex:1;" onclick="randomFill()">🎲 空きを自動で埋める</button>
     <button class="btn btn-ghost btn-sm" onclick="clearWeek()">クリア</button>
   </div>
-  <div id="week-summary" class="note" style="display:none"></div>
+  <div id="week-summary" class="note" style="display:none;white-space:pre-line;"></div>
   <div class="calendar-grid" id="calendar-grid"></div>
+</div>
+
+<!-- ===== BOARD PAGE（札のボード） ===== -->
+<div id="page-board" class="page">
+  <div class="week-bar">
+    <button class="circle-btn" onclick="changeWeek(-1)">‹</button>
+    <span class="week-label" id="board-week-label"></span>
+    <button class="circle-btn" onclick="changeWeek(1)">›</button>
+  </div>
+  <div class="slot-strip" id="slot-strip"></div>
+  <div class="board-hint" id="board-hint"></div>
+  <div class="board-grid" id="board-grid"></div>
 </div>
 
 <!-- ===== MENUS PAGE ===== -->
@@ -328,6 +377,7 @@
 <!-- ===== TAB BAR ===== -->
 <nav class="tabbar" id="tabbar">
   <button class="active" onclick="showPage('calendar')"><span class="ic">📅</span>献立</button>
+  <button onclick="showPage('board')"><span class="ic">🗂</span>ボード</button>
   <button onclick="showPage('menus')"><span class="ic">📋</span>メニュー</button>
   <button onclick="showPage('shopping')"><span class="ic">🛒</span>買い物</button>
   <button onclick="showPage('stock')"><span class="ic">🧊</span>在庫</button>
@@ -381,9 +431,8 @@
       </div>
       <div class="row">
         <div class="form-group" style="flex:1;min-width:140px;">
-          <label>カテゴリ（調理法）</label>
-          <input type="text" id="menu-category" list="menu-cat-datalist" placeholder="例：普通の自炊">
-          <datalist id="menu-cat-datalist"></datalist>
+          <label>分類</label>
+          <select id="menu-category"></select>
         </div>
         <div class="form-group" style="flex:1;min-width:120px;">
           <label>何人分のレシピ？</label>
@@ -460,6 +509,9 @@
       <button class="icon-close" onclick="closeSettings()">✕</button>
     </div>
     <div class="modal-body">
+      <div class="card-title">👨‍👩‍👧 家族で共有</div>
+      <div id="cloud-panel"></div>
+      <hr class="divider">
       <div class="form-group">
         <label>家族の人数（買い物リストの分量をこの人数分に換算）</label>
         <input type="number" id="setting-family" min="1" step="1" inputmode="numeric">
@@ -474,7 +526,7 @@
       </div>
       <hr class="divider">
       <div class="card-title">💾 データの管理</div>
-      <div class="note">このアプリのデータはこの端末の中に保存されます。機種変更や別の端末へ移すとき、バックアップを取りたいときは書き出し／取り込みを使ってください。</div>
+      <div class="note">データはこの端末にも保存されます（共有中はクラウドとも自動同期）。バックアップを取りたいときは書き出しを使ってください。</div>
       <div class="row">
         <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ データを書き出す</button>
         <button class="btn btn-ghost btn-sm" onclick="document.getElementById('import-file').click()">⬆ データを取り込む</button>
@@ -495,8 +547,32 @@
 // ===================== 定数 =====================
 const CATEGORIES = ['野菜','肉','魚・海鮮','豆腐・卵','乳製品','穀物・粉','調味料','その他'];
 const DAY_NAMES = ['日','月','火','水','木','金','土'];
+const APP_VERSION = 'v3.0';
 const MEAL_TYPES = [{key:'lunch',label:'昼'},{key:'dinner',label:'夜'}];
-const MENU_CATEGORIES = ['普通の自炊','ホットクック','電子レンジ','作り置き'];
+// 平日は夜のみ、土日は昼＋夜。平日でも「昼も作る」をONにした日は昼を表示（祝日など）
+function isWeekendIdx(i) { return i === 0 || i === 6; }
+function mealsForDay(i, dayData) {
+  if (isWeekendIdx(i) || (dayData && dayData.lunchOn)) return MEAL_TYPES;
+  return MEAL_TYPES.filter(mt => mt.key === 'dinner');
+}
+// メニューの分類（動画のボードと同じ：主菜は肉・魚の種類で分ける＋副菜）
+const MENU_CATEGORIES = ['鶏','豚','牛','魚','その他','副菜'];
+const MENU_CAT_STYLE = {
+  '鶏': { emoji:'🐔', color:'#d97706' }, '豚': { emoji:'🐷', color:'#db2777' },
+  '牛': { emoji:'🐮', color:'#b91c1c' }, '魚': { emoji:'🐟', color:'#2563eb' },
+  'その他': { emoji:'🍲', color:'#6b7280' }, '副菜': { emoji:'🥗', color:'#16a34a' },
+};
+function isSideDish(m) { return m && m.category === '副菜'; }
+// 材料・料理名から分類を推定（URL取り込み時・旧データの移行用）
+function guessMenuCategory(name, ingredients) {
+  const text = (name || '') + ' ' + (ingredients || []).map(i => i.name).join(' ');
+  if (/鶏|チキン|ささみ|手羽|むね肉|もも肉|唐揚|からあげ|親子丼|つくね/.test(text)) return '鶏';
+  if (/豚|ポーク|ベーコン|ハム|ソーセージ|生姜焼|しょうが焼|とんかつ|餃子|ギョーザ|ぎょうざ/.test(text)) return '豚';
+  if (/牛|ビーフ|すき焼|焼き?肉丼|ハンバーグ|ステーキ|ひき肉|挽き?肉|合い?びき/.test(text)) return '牛';
+  if (/鮭|さけ|サーモン|鯖|さば|サバ|鰤|ぶり|ブリ|鱈|たら|タラ|まぐろ|マグロ|鮪|いわし|あじ|アジ|ほっけ|かれい|えび|エビ|海老|いか|イカ|たこ|タコ|ほたて|帆立|あさり|魚|刺身|しらす|ツナ/.test(text)) return '魚';
+  if (/サラダ|和え|あえ|おひたし|お浸し|ナムル|きんぴら|酢の物|浅漬|ひじき|味噌汁|みそ汁|スープ|汁|胡麻和え|ごま和え|漬け/.test(name || '')) return '副菜';
+  return 'その他';
+}
 
 // よく使う食材の既定値: カテゴリ / 冷蔵日持ち / 冷凍日持ち
 const INGREDIENT_DB = {
@@ -553,7 +629,8 @@ let pushTimer = null;
 function save(key, val) {
   try { localStorage.setItem('konden_'+key, JSON.stringify(val)); }
   catch (e) { toast('⚠ 保存できませんでした（端末の空き容量をご確認ください）'); }
-  if (serverMode) { clearTimeout(pushTimer); pushTimer = setTimeout(pushToServer, 400); }
+  if (cloud.ready) cloudQueue(key);
+  else if (serverMode) { clearTimeout(pushTimer); pushTimer = setTimeout(pushToServer, 400); }
 }
 function collectAll() {
   return { menus, weekPlan, checkedItems, history: cookHistory, extraShopping,
@@ -566,6 +643,7 @@ function applyAll(d) {
   netFlags = d.netFlags || {}; pantryFlags = d.pantryFlags || {};
   stockItems = d.stockItems || [];
   settings = Object.assign({}, DEFAULT_SETTINGS, d.settings || {});
+  migrateData();
   persistAll();
 }
 function persistAll() {
@@ -574,35 +652,345 @@ function persistAll() {
     try { localStorage.setItem('konden_'+k, JSON.stringify(all[k])); } catch (e) {}
   });
 }
+// v2 → v3：メニュー分類を「鶏・豚・牛・魚・その他・副菜」に移行
+function migrateData() {
+  let changed = false;
+  menus.forEach(m => {
+    if (!MENU_CATEGORIES.includes(m.category)) {
+      m.category = guessMenuCategory(m.name, m.ingredients); changed = true;
+    }
+  });
+  return changed;
+}
 async function pushToServer() {
   try {
     await fetch('api/data', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(collectAll()) });
   } catch (e) { /* サーバーなし */ }
 }
 
-async function boot() {
-  // Macのserver.pyで開いている場合はサーバー側データを優先（家族の端末間で共有）
-  try {
-    const res = await fetch('api/data', { cache: 'no-store' });
-    if (res.ok) {
-      serverMode = true;
-      const d = await res.json();
-      if (d && Array.isArray(d.menus) && d.menus.length > 0) applyAll(d);
-      else if (menus.length > 0) pushToServer();
-    }
-  } catch (e) { /* サーバーなし = 端末内保存のみ */ }
+// ===================== 家族で共有（Firebase） =====================
+// データ構成: families/{家族ID}/menus/{メニューID}  … メニュー1件＝1ドキュメント
+//            families/{家族ID}/state/{キー}         … 献立・チェック状態など
+//   オブジェクト型（weekPlan, checkedItems など）は {m:{...}} に入れ、変わった項目だけ更新する
+//   → 2人が同時に別の日・別の品目を触っても上書きし合わない
+//   配列型（history, stockItems）は {v:[...]} を丸ごと更新
+const CLOUD_CFG_KEY = 'konden_firebaseConfig';
+const FAMILY_ID = 'kondate';
+const cloud = { ready: false, user: null, db: null, auth: null, synced: {}, pending: new Set(), timer: null,
+  unsub: [], status: 'off', firstLoad: { menus: false, state: false } };
 
-  // 初回起動時は同じフォルダの data.json（これまでのデータ）を取り込む
-  if (menus.length === 0) {
+function getCloudConfig() {
+  if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) return window.FIREBASE_CONFIG;
+  try { const c = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY)); return c && c.apiKey ? c : null; } catch { return null; }
+}
+// Firebaseコンソールの設定コード（const firebaseConfig = {...}）をそのまま貼っても読めるようにする
+function parseCloudConfig(text) {
+  const t = String(text || '').trim();
+  if (!t) return null;
+  try { const j = JSON.parse(t); if (j.apiKey) return j; } catch {}
+  const pick = k => { const m = t.match(new RegExp(k + '\\s*["\']?\\s*:\\s*["\']([^"\']+)["\']')); return m ? m[1] : ''; };
+  const c = { apiKey: pick('apiKey'), authDomain: pick('authDomain'), projectId: pick('projectId'),
+    storageBucket: pick('storageBucket'), messagingSenderId: pick('messagingSenderId'), appId: pick('appId') };
+  return c.apiKey && c.projectId ? c : null;
+}
+function loadFirebaseSdk() {
+  if (window.FB) return Promise.resolve();
+  return new Promise((ok, ng) => {
+    const s = document.createElement('script');
+    s.src = 'firebase-sdk.js'; s.onload = () => ok(); s.onerror = () => ng(new Error('部品を読み込めませんでした'));
+    document.head.appendChild(s);
+  });
+}
+function setCloudStatus(st, msg) {
+  cloud.status = st;
+  const el = document.getElementById('sync-badge');
+  if (el) {
+    const map = { off:'', connecting:'⏳', online:'☁️', offline:'📴', error:'⚠️', signedout:'🔑' };
+    el.textContent = map[st] || '';
+    el.title = msg || '';
+    el.style.display = map[st] ? '' : 'none';
+  }
+  renderCloudPanel();
+}
+async function initCloud() {
+  const cfg = getCloudConfig();
+  if (!cfg) { setCloudStatus('off'); return; }
+  setCloudStatus('connecting', '接続中…');
+  try {
+    await loadFirebaseSdk();
+    const F = window.FB;
+    const app = F.initializeApp(cfg);
+    let auth;
+    try { auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence] }); }
+    catch { auth = F.getAuth(app); }
+    let db;
+    try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache() }); }
+    catch { db = F.initializeFirestore(app, { localCache: F.memoryLocalCache() }); }
+    if (cfg.emulatorHost) {  // テスト用（エミュレーター）
+      F.connectAuthEmulator(auth, 'http://' + cfg.emulatorHost + ':9099', { disableWarnings: true });
+      F.connectFirestoreEmulator(db, cfg.emulatorHost, 8080);
+    }
+    cloud.auth = auth; cloud.db = db;
+    F.onAuthStateChanged(auth, user => {
+      cloud.user = user;
+      stopCloudSync();
+      if (user) startCloudSync();
+      else setCloudStatus('signedout', 'ログインしていません');
+    });
+  } catch (e) {
+    console.error(e);
+    setCloudStatus('error', '共有の準備に失敗: ' + e.message);
+  }
+}
+function famDoc(...path) { return window.FB.doc(cloud.db, 'families', FAMILY_ID, ...path); }
+function famCol(name) { return window.FB.collection(cloud.db, 'families', FAMILY_ID, name); }
+const isPlainObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function stopCloudSync() {
+  cloud.unsub.forEach(u => { try { u(); } catch {} });
+  cloud.unsub = []; cloud.ready = false;
+  cloud.firstLoad = { menus: false, state: false };
+}
+function startCloudSync() {
+  const F = window.FB;
+  setCloudStatus('connecting', '同期中…');
+  let remoteMenus = null, remoteState = null;
+  const onError = e => {
+    console.error(e);
+    const denied = /permission/i.test(e.code || e.message);
+    setCloudStatus('error', denied ? 'このアカウントには共有データを見る権限がありません（ルールのメールアドレスを確認）' : '同期エラー: ' + e.message);
+  };
+  const tryFirstSync = () => {
+    if (!remoteMenus || !remoteState || cloud.ready) return;
+    cloud.ready = true;
+    const remoteEmpty = remoteMenus.length === 0 && Object.keys(remoteState).length === 0;
+    if (remoteEmpty) {
+      // クラウドが空 → この端末のデータを最初の共有データとして送る
+      cloud.synced = { menus: {} };
+      STORE_KEYS.forEach(k => cloudQueue(k));
+      cloudFlush();
+      toast('☁️ この端末のデータを共有データとして登録しました');
+    } else {
+      // クラウドにデータあり → クラウド側を採用（この端末の内容は念のため退避）
+      try { localStorage.setItem('konden_backup_before_sync', JSON.stringify(collectAll())); } catch {}
+      applyRemote(remoteMenus, remoteState, true);
+    }
+    setCloudStatus('online', '共有中: ' + (cloud.user.email || ''));
+  };
+  cloud.unsub.push(F.onSnapshot(famCol('menus'), { includeMetadataChanges: true }, snap => {
+    const list = snap.docs.map(d => d.data());
+    if (!cloud.ready) { remoteMenus = list; return tryFirstSync(); }
+    if (snap.metadata.hasPendingWrites) return;
+    applyRemote(list, null, false);
+    setCloudStatus(snap.metadata.fromCache ? 'offline' : 'online', snap.metadata.fromCache ? 'オフライン（電波が戻ると自動で同期）' : '共有中: ' + (cloud.user.email || ''));
+  }, onError));
+  cloud.unsub.push(F.onSnapshot(famCol('state'), { includeMetadataChanges: true }, snap => {
+    const st = {};
+    snap.docs.forEach(d => { const x = d.data(); st[d.id] = 'm' in x ? (x.m || {}) : x.v; });
+    if (!cloud.ready) { remoteState = st; return tryFirstSync(); }
+    if (snap.metadata.hasPendingWrites) return;
+    applyRemote(null, st, false);
+  }, onError));
+}
+// クラウドの内容を画面に反映
+function applyRemote(remoteMenus, remoteState, initial) {
+  let changed = false;
+  if (remoteMenus) {
+    const sortKey = m => Number(m.createdAt) || 0;
+    remoteMenus.sort((a, b) => sortKey(a) - sortKey(b));
+    cloud.synced.menus = {};
+    remoteMenus.forEach(m => cloud.synced.menus[m.id] = clone(m));
+    if (!cloud.pending.has('menus') && !sameJson(remoteMenus, menus)) { menus = remoteMenus; changed = true; }
+  }
+  if (remoteState) {
+    const vars = { weekPlan, checkedItems, history: cookHistory, extraShopping, netFlags, pantryFlags, stockItems, settings };
+    STORE_KEYS.filter(k => k !== 'menus').forEach(k => {
+      if (!(k in remoteState)) { if (initial) cloudQueue(k); return; }
+      cloud.synced[k] = clone(remoteState[k]);
+      if (cloud.pending.has(k) || sameJson(remoteState[k], vars[k])) return;
+      changed = true;
+      const v = clone(remoteState[k]);
+      if (k === 'weekPlan') weekPlan = v || {};
+      else if (k === 'checkedItems') checkedItems = v || {};
+      else if (k === 'history') cookHistory = v || [];
+      else if (k === 'extraShopping') extraShopping = v || {};
+      else if (k === 'netFlags') netFlags = v || {};
+      else if (k === 'pantryFlags') pantryFlags = v || {};
+      else if (k === 'stockItems') stockItems = v || [];
+      else if (k === 'settings') settings = Object.assign({}, DEFAULT_SETTINGS, v || {});
+    });
+  }
+  if (initial && migrateData()) cloudQueue('menus');
+  if (changed || initial) { persistAll(); rerenderActive(); }
+  if (cloud.pending.size) cloudFlush();
+}
+function rerenderActive() {
+  const pg = document.querySelector('.page.active');
+  const name = pg ? pg.id.replace('page-', '') : 'calendar';
+  const y = window.scrollY;
+  if (name === 'calendar') renderCalendar();
+  if (name === 'board') renderBoard();
+  if (name === 'menus') renderMenuList();
+  if (name === 'shopping') renderShopping();
+  if (name === 'stock') renderStock();
+  window.scrollTo(0, y);
+}
+function cloudQueue(key) {
+  cloud.pending.add(key);
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(cloudFlush, 300);
+}
+// 前回同期した内容との差分だけを書き込む
+async function cloudFlush() {
+  if (!cloud.ready || !cloud.pending.size) return;
+  const F = window.FB;
+  const keys = [...cloud.pending]; cloud.pending.clear();
+  const all = collectAll();
+  const batch = F.writeBatch(cloud.db);
+  let ops = 0;
+  const done = [];
+  for (const key of keys) {
+    const cur = all[key];
+    if (key === 'menus') {
+      const prev = cloud.synced.menus || {};
+      const seen = new Set();
+      cur.forEach(m => {
+        seen.add(m.id);
+        if (!sameJson(prev[m.id], m)) { batch.set(famDoc('menus', String(m.id)), clone(m)); ops++; }
+      });
+      Object.keys(prev).forEach(id => { if (!seen.has(id)) { batch.delete(famDoc('menus', id)); ops++; } });
+      done.push(() => { cloud.synced.menus = {}; cur.forEach(m => cloud.synced.menus[m.id] = clone(m)); });
+      continue;
+    }
+    const prev = cloud.synced[key];
+    if (isPlainObj(cur)) {
+      if (!isPlainObj(prev)) { batch.set(famDoc('state', key), { m: clone(cur) }); ops++; }
+      else {
+        const args = [];
+        Object.keys(cur).forEach(k => { if (!sameJson(prev[k], cur[k])) args.push(new F.FieldPath('m', k), clone(cur[k])); });
+        Object.keys(prev).forEach(k => { if (!(k in cur)) args.push(new F.FieldPath('m', k), F.deleteField()); });
+        if (args.length) { batch.update(famDoc('state', key), ...args); ops++; }
+      }
+    } else if (!sameJson(prev, cur)) { batch.set(famDoc('state', key), { v: clone(cur) }); ops++; }
+    done.push(() => { cloud.synced[key] = clone(cur); });
+  }
+  if (!ops) { done.forEach(f => f()); return; }
+  done.forEach(f => f());
+  try { await batch.commit(); }
+  catch (e) {
+    console.error(e);
+    // 失敗したら次回まとめて送り直す（全件比較からやり直し）
+    keys.forEach(k => { delete cloud.synced[k]; cloud.pending.add(k); });
+    if (!cloud.synced.menus) cloud.synced.menus = {};
+    setCloudStatus('error', '保存に失敗しました: ' + e.message);
+  }
+}
+async function cloudLogin() {
+  const email = document.getElementById('cloud-email').value.trim();
+  const pass = document.getElementById('cloud-pass').value;
+  if (!email || !pass) { toast('メールアドレスとパスワードを入力してください'); return; }
+  try {
+    await window.FB.signInWithEmailAndPassword(cloud.auth, email, pass);
+    toast('ログインしました');
+  } catch (e) {
+    const msg = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code) ? 'メールアドレスかパスワードが違います'
+      : /too-many-requests/.test(e.code) ? '試行回数が多すぎます。しばらく待ってください'
+      : /network/.test(e.code) ? 'ネットにつながっていません' : e.message;
+    alert('ログインできませんでした: ' + msg);
+  }
+}
+async function cloudLogout() {
+  if (!confirm('ログアウトしますか？（この端末のデータは残ります）')) return;
+  await window.FB.signOut(cloud.auth);
+}
+function saveCloudConfig() {
+  const c = parseCloudConfig(document.getElementById('cloud-config').value);
+  if (!c) { alert('設定コードを読み取れませんでした。Firebaseの「firebaseConfig」の { } の部分をそのまま貼ってください。'); return; }
+  localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(c));
+  alert('共有の設定を保存しました。アプリを再読み込みします。');
+  location.reload();
+}
+function removeCloudConfig() {
+  if (!confirm('この端末の共有設定を解除しますか？（データはこの端末に残ります）')) return;
+  localStorage.removeItem(CLOUD_CFG_KEY);
+  location.reload();
+}
+// 奥さまの端末用：設定入りのURLを作る（開くだけで共有設定が入る）
+function inviteLink() {
+  const c = getCloudConfig();
+  const enc = btoa(unescape(encodeURIComponent(JSON.stringify(c))));
+  return location.origin + location.pathname + '#setup=' + enc;
+}
+async function copyInviteLink() {
+  const link = inviteLink();
+  try { await navigator.clipboard.writeText(link); toast('📋 招待リンクをコピーしました（LINEで送れます）'); }
+  catch { prompt('このリンクをコピーして送ってください', link); }
+}
+function readSetupFromHash() {
+  const m = location.hash.match(/#setup=([^&]+)/);
+  if (!m) return;
+  try {
+    const c = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    if (c && c.apiKey) {
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(c));
+      setTimeout(() => { toast('共有の設定を読み込みました。⚙設定からログインしてください'); openSettings(); }, 400);
+    }
+  } catch {}
+  history.replaceState(null, '', location.pathname);
+}
+function renderCloudPanel() {
+  const el = document.getElementById('cloud-panel');
+  if (!el) return;
+  const cfg = getCloudConfig();
+  if (!cfg) {
+    el.innerHTML = `
+      <div class="note">夫婦のiPhoneで同じ献立・買い物リストを見るには、Firebase（Googleの無料サービス）の設定が必要です。手順はREADMEをご覧ください。</div>
+      <div class="form-group"><label>Firebaseの設定コード（firebaseConfig）を貼り付け</label>
+        <textarea id="cloud-config" placeholder='{ apiKey: "...", authDomain: "...", projectId: "...", ... }' style="min-height:80px;font-size:0.78rem;"></textarea></div>
+      <button class="btn btn-primary btn-sm" onclick="saveCloudConfig()">設定を保存</button>`;
+    return;
+  }
+  const statusText = { connecting:'⏳ 接続中…', online:'☁️ 共有中', offline:'📴 オフライン（電波が戻ると自動で同期）',
+    error:'⚠️ エラー', signedout:'🔑 未ログイン', off:'' }[cloud.status] || '';
+  if (!cloud.user) {
+    el.innerHTML = `
+      <div class="note">${statusText}${cloud.status === 'error' ? '：' + esc(document.getElementById('sync-badge').title) : ''}<br>Firebaseに登録したメールアドレスとパスワードでログインしてください。</div>
+      <div class="form-group"><input type="email" id="cloud-email" placeholder="メールアドレス" autocomplete="username"></div>
+      <div class="form-group"><input type="password" id="cloud-pass" placeholder="パスワード" autocomplete="current-password" onkeydown="if(event.key==='Enter')cloudLogin()"></div>
+      <div class="row">
+        <button class="btn btn-primary btn-sm" onclick="cloudLogin()">ログイン</button>
+        <button class="btn btn-ghost btn-sm" onclick="removeCloudConfig()">共有設定を解除</button>
+      </div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div class="note">${statusText}${cloud.status === 'error' ? '：' + esc(document.getElementById('sync-badge').title) : ''}<br>ログイン中：${esc(cloud.user.email || '')}</div>
+    <div class="row">
+      <button class="btn btn-ghost btn-sm" onclick="copyInviteLink()">📨 招待リンクをコピー</button>
+      <button class="btn btn-ghost btn-sm" onclick="cloudLogout()">ログアウト</button>
+    </div>
+    <div style="font-size:0.75rem;color:var(--gray-400);margin-top:6px;">招待リンクを奥さまのiPhoneのSafariで開くと共有設定が入ります（ログインは各自のアカウントで）。</div>`;
+}
+
+async function boot() {
+  migrateData();
+  readSetupFromHash();
+  if (getCloudConfig()) {
+    initCloud();   // 共有モード：Firebaseで同期（Macサーバーのデータ同期は使わない）
+  } else {
+    // Macのserver.pyで開いている場合はサーバー側データを優先（家族の端末間で共有）
     try {
-      const res = await fetch('data.json', { cache: 'no-store' });
+      const res = await fetch('api/data', { cache: 'no-store' });
       if (res.ok) {
+        serverMode = true;
         const d = await res.json();
         if (d && Array.isArray(d.menus) && d.menus.length > 0) applyAll(d);
+        else if (menus.length > 0) pushToServer();
       }
-    } catch (e) { /* なければ空で開始 */ }
+    } catch (e) { /* サーバーなし = 端末内保存のみ */ }
   }
-
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   renderCalendar();
 }
@@ -664,8 +1052,8 @@ function getRecentMenuIds(weeksBack = settings.excludeWeeks) {
   for (let i = -weeksBack; i <= 0; i++) {
     const wk = weekKey(getWeekStart(currentWeekOffset + i));
     const plan = weekPlan[wk] || {};
-    for (const day of Object.values(plan)) {
-      MEAL_TYPES.forEach(mt => normSlot(day[mt.key]).ids.forEach(id => ids.add(id)));
+    for (const [di, day] of Object.entries(plan)) {
+      mealsForDay(Number(di), day).forEach(mt => normSlot(day[mt.key]).ids.forEach(id => ids.add(id)));
     }
   }
   return ids;
@@ -1033,8 +1421,8 @@ function guessIngredient(name) {
 }
 
 // ===================== ページ切替 =====================
-const PAGES = ['calendar','menus','shopping','stock'];
-const PAGE_TITLES = { calendar:'📅 今週の献立', menus:'📋 メニュー', shopping:'🛒 買い物リスト', stock:'🧊 冷蔵庫の在庫' };
+const PAGES = ['calendar','board','menus','shopping','stock'];
+const PAGE_TITLES = { calendar:'📅 今週の献立', board:'🗂 献立ボード', menus:'📋 メニュー', shopping:'🛒 買い物リスト', stock:'🧊 冷蔵庫の在庫' };
 function showPage(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
@@ -1043,6 +1431,7 @@ function showPage(name) {
   document.getElementById('appbar-title').textContent = PAGE_TITLES[name] || '🍽 家族の献立';
   window.scrollTo(0, 0);
   if (name === 'calendar') renderCalendar();
+  if (name === 'board') renderBoard();
   if (name === 'menus') renderMenuList();
   if (name === 'shopping') renderShopping();
   if (name === 'stock') renderStock();
@@ -1051,26 +1440,42 @@ function showPage(name) {
 // ===================== 献立カレンダー =====================
 function changeWeek(delta) {
   currentWeekOffset += delta;
+  boardTarget = null;
   renderCalendar();
   if (document.getElementById('page-shopping').classList.contains('active')) renderShopping();
+  if (document.getElementById('page-board').classList.contains('active')) renderBoard();
 }
 function goToThisWeek() { currentWeekOffset = 0; renderCalendar(); }
 
-function allMenuCategories() {
-  const set = new Set(MENU_CATEGORIES);
-  menus.forEach(m => { if (m.category) set.add(m.category); });
-  return [...set];
+function menuCatTag(cat) {
+  const st = MENU_CAT_STYLE[cat];
+  if (!st) return '';
+  return `<span class="tag tag-menu-cat" style="background:${st.color}1a;color:${st.color};">${st.emoji} ${esc(cat)}</span>`;
 }
-function renderFillCategorySelect() {
-  const sel = document.getElementById('fill-category');
-  const prev = sel.value;
-  sel.innerHTML = '<option value="">対象: すべて</option>' +
-    allMenuCategories().map(c => `<option value="${esc(c)}">対象: ${esc(c)}</option>`).join('');
-  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+// その週の全コマ（平日=夜、土日=昼＋夜）
+function weekSlots(plan) {
+  const out = [];
+  for (let i = 0; i < 7; i++) mealsForDay(i, plan[i]).forEach(mt => out.push({ day: i, meal: mt.key, label: mt.label }));
+  return out;
+}
+function weekBalance(plan) {
+  const cnt = {};
+  weekSlots(plan).forEach(sl => normSlot((plan[sl.day] || {})[sl.meal]).ids.forEach(id => {
+    const m = getMenuById(id); if (m && !isSideDish(m)) cnt[m.category] = (cnt[m.category] || 0) + 1;
+  }));
+  return MENU_CATEGORIES.filter(c => cnt[c]).map(c => `${MENU_CAT_STYLE[c].emoji}${c}${cnt[c]}`).join(' ');
+}
+function toggleLunch(dayIdx) {
+  const wk = currentWeekKey();
+  if (!weekPlan[wk]) weekPlan[wk] = {};
+  if (!weekPlan[wk][dayIdx]) weekPlan[wk][dayIdx] = {};
+  const d = weekPlan[wk][dayIdx];
+  if (d.lunchOn) { delete d.lunchOn; } else d.lunchOn = true;
+  save('weekPlan', weekPlan);
+  renderCalendar();
 }
 
 function renderCalendar() {
-  renderFillCategorySelect();
   const ws = getWeekStart(currentWeekOffset);
   const days = Array.from({length:7}, (_,i) => { const d = new Date(ws); d.setDate(d.getDate()+i); return d; });
   const wk = currentWeekKey();
@@ -1081,14 +1486,17 @@ function renderCalendar() {
     (currentWeekOffset === 0 ? '（今週）' : '');
   document.getElementById('week-label').textContent = label;
 
-  let filled = 0, skipped = 0;
-  Object.values(plan).forEach(dv => MEAL_TYPES.forEach(mt => {
-    const s = normSlot(dv[mt.key]); filled += s.ids.length; if (s.skip) skipped++;
-  }));
+  let filled = 0, skipped = 0, empty = 0;
+  weekSlots(plan).forEach(sl => {
+    const s = normSlot((plan[sl.day] || {})[sl.meal]); filled += s.ids.length; if (s.skip) skipped++;
+    if (!s.skip && s.ids.length === 0) empty++;
+  });
   const sumEl = document.getElementById('week-summary');
   if (filled > 0 || skipped > 0) {
     sumEl.style.display = 'block';
-    sumEl.textContent = `この週は ${filled} 品登録済み` + (skipped ? `・外食/なし ${skipped}コマ` : '');
+    const bal = weekBalance(plan);
+    sumEl.textContent = `この週は ${filled} 品登録済み` + (skipped ? `・外食/なし ${skipped}コマ` : '') +
+      (empty ? `・空き ${empty}コマ` : '') + (bal ? `\n主菜のバランス：${bal}` : '');
   } else sumEl.style.display = 'none';
 
   const grid = document.getElementById('calendar-grid');
@@ -1103,9 +1511,17 @@ function renderCalendar() {
     const dayCls = i === 0 ? 'sun' : i === 6 ? 'sat' : '';
     head.innerHTML = `<span class="${dayCls}">${DAY_NAMES[i]}</span><span class="dnum">${d.getMonth()+1}/${d.getDate()}</span>` +
       (isToday ? '<span class="today-chip">今日</span>' : '');
+    if (!isWeekendIdx(i)) {
+      const lb = document.createElement('button');
+      lb.className = 'lunch-toggle' + (dayData.lunchOn ? ' on' : '');
+      lb.textContent = dayData.lunchOn ? '昼もつくる ✓' : '＋昼';
+      lb.title = '祝日など、平日に昼ごはんも作る日はON';
+      lb.onclick = () => toggleLunch(i);
+      head.appendChild(lb);
+    }
     card.appendChild(head);
 
-    MEAL_TYPES.forEach(mt => {
+    mealsForDay(i, dayData).forEach(mt => {
       const slot = document.createElement('div');
       slot.className = 'meal-slot';
       slot.innerHTML = `<div class="meal-type-label">${mt.label}</div>`;
@@ -1134,7 +1550,7 @@ function renderCalendar() {
             imgTag(menu.image, 'day-meal-thumb') +
             `<div class="day-meal-body">
                <div class="day-meal-name">${cooked ? '✅ ' : ''}${esc(menu.name)}</div>
-               ${menu.category ? `<span class="tag tag-menu-cat">${esc(menu.category)}</span>` : ''}
+               ${menuCatTag(menu.category)}
                ${warns.length ? `<div class="day-meal-warn">❄ ${esc(warns.join('、'))}</div>` : ''}
              </div>`;
           const openIt = () => openDetailModal(menu.id);
@@ -1179,6 +1595,130 @@ function renderCalendar() {
   });
 }
 
+// ===================== 献立ボード（札をタップして献立に入れる） =====================
+let boardTarget = null;   // {day, meal}
+function slotMain(plan, sl) {
+  return normSlot((plan[sl.day] || {})[sl.meal]).ids.map(getMenuById).find(m => m && !isSideDish(m));
+}
+function nextEmptySlot(plan, after) {
+  const slots = weekSlots(plan);
+  let start = 0;
+  if (after) start = slots.findIndex(x => x.day === after.day && x.meal === after.meal) + 1;
+  for (let k = 0; k < slots.length; k++) {
+    const sl = slots[(start + k) % slots.length];
+    const cur = normSlot((plan[sl.day] || {})[sl.meal]);
+    if (!cur.skip && !slotMain(plan, sl)) return sl;
+  }
+  return null;
+}
+function setBoardTarget(day, meal) { boardTarget = { day, meal }; renderBoard(); }
+function renderBoard() {
+  const ws = getWeekStart(currentWeekOffset);
+  const we = new Date(ws); we.setDate(we.getDate() + 6);
+  document.getElementById('board-week-label').textContent =
+    `${ws.getMonth()+1}/${ws.getDate()} – ${we.getMonth()+1}/${we.getDate()}` + (currentWeekOffset === 0 ? '（今週）' : '');
+  const wk = currentWeekKey();
+  const plan = weekPlan[wk] || {};
+  const slots = weekSlots(plan);
+  if (boardTarget && !slots.some(x => x.day === boardTarget.day && x.meal === boardTarget.meal)) boardTarget = null;
+  if (!boardTarget) boardTarget = nextEmptySlot(plan, null);
+
+  // 週のコマ一覧
+  const usedIn = {};   // menuId -> '月' など
+  const strip = document.getElementById('slot-strip');
+  strip.innerHTML = '';
+  slots.forEach(sl => {
+    const d = new Date(ws); d.setDate(d.getDate() + sl.day);
+    const cur = normSlot((plan[sl.day] || {})[sl.meal]);
+    const row = document.createElement('div');
+    const isT = boardTarget && boardTarget.day === sl.day && boardTarget.meal === sl.meal;
+    row.className = 'slot-row' + (isT ? ' target' : '');
+    const dayCls = sl.day === 0 ? 'sun' : sl.day === 6 ? 'sat' : '';
+    row.innerHTML = `<div class="slot-when"><span class="${dayCls}">${DAY_NAMES[sl.day]}</span> ${d.getMonth()+1}/${d.getDate()} ${sl.label}</div><div class="slot-items"></div>`;
+    const items = row.querySelector('.slot-items');
+    if (cur.skip) items.innerHTML = '<span class="slot-empty">🍽 外食・なし</span>';
+    else if (cur.ids.length === 0) items.innerHTML = `<span class="slot-empty">${isT ? '← ここに入れます' : '（空き）'}</span>`;
+    cur.ids.forEach((id, idx) => {
+      const m = getMenuById(id); if (!m) return;
+      usedIn[id] = DAY_NAMES[sl.day];
+      const st = MENU_CAT_STYLE[m.category] || MENU_CAT_STYLE['その他'];
+      const pill = document.createElement('span');
+      pill.className = 'slot-pill';
+      pill.style.borderLeftColor = st.color;
+      pill.innerHTML = `${esc(m.name)}<button title="外す">×</button>`;
+      pill.querySelector('button').onclick = e => {
+        e.stopPropagation();
+        removeMeal(sl.day, sl.meal, idx);
+        boardTarget = { day: sl.day, meal: sl.meal };
+        renderBoard();
+      };
+      items.appendChild(pill);
+    });
+    row.onclick = () => setBoardTarget(sl.day, sl.meal);
+    strip.appendChild(row);
+  });
+  const hint = document.getElementById('board-hint');
+  if (boardTarget) {
+    const d = new Date(ws); d.setDate(d.getDate() + boardTarget.day);
+    const lbl = MEAL_TYPES.find(mt => mt.key === boardTarget.meal).label;
+    hint.innerHTML = `入れる先：<b>${DAY_NAMES[boardTarget.day]} ${d.getMonth()+1}/${d.getDate()} ${lbl}</b>　札をタップで追加（長押しでレシピ）`;
+  } else hint.textContent = '上の一覧で入れたいコマをタップしてください';
+
+  // カテゴリごとの札
+  const recentIds = getRecentMenuIds();
+  const grid = document.getElementById('board-grid');
+  grid.innerHTML = '';
+  MENU_CATEGORIES.forEach(cat => {
+    const st = MENU_CAT_STYLE[cat];
+    const list = menus.filter(m => m.category === cat)
+      .sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
+    const box = document.createElement('div');
+    box.className = 'board-box';
+    box.innerHTML = `<div class="board-box-head">
+        <span class="board-mark ${cat.length > 1 ? 'wide' : ''}" style="color:${st.color};border-color:${st.color};">${cat}</span>
+        <span class="cnt">${list.length}品</span>
+        <button class="board-add">＋札を追加</button>
+      </div><div class="fuda-list"></div>`;
+    box.querySelector('.board-add').onclick = () => { openMenuModal(); document.getElementById('menu-category').value = cat; };
+    const fl = box.querySelector('.fuda-list');
+    if (list.length === 0) fl.innerHTML = '<span style="font-size:0.8rem;color:var(--gray-400);">まだありません</span>';
+    list.forEach(m => {
+      const f = document.createElement('div');
+      f.className = 'fuda' + (usedIn[m.id] ? ' used' : '');
+      f.innerHTML = (m.favorite ? '<span class="fav">★</span>' : '') + esc(m.name) +
+        (recentIds.has(m.id) && !usedIn[m.id] ? ' <span class="recent">最近</span>' : '') +
+        (usedIn[m.id] ? `<span class="used-day">${usedIn[m.id]}</span>` : '');
+      let pressTimer = null, longPressed = false;
+      f.addEventListener('touchstart', () => { longPressed = false; pressTimer = setTimeout(() => { longPressed = true; openDetailModal(m.id); }, 550); }, { passive: true });
+      ['touchend','touchmove','touchcancel'].forEach(ev => f.addEventListener(ev, () => clearTimeout(pressTimer), { passive: true }));
+      f.addEventListener('contextmenu', e => { e.preventDefault(); if (!longPressed) openDetailModal(m.id); });
+      f.onclick = () => { if (longPressed) { longPressed = false; return; } placeOnBoard(m); };
+      fl.appendChild(f);
+    });
+    grid.appendChild(box);
+  });
+}
+function placeOnBoard(menu) {
+  if (!boardTarget) { toast('先に入れたいコマをタップしてください'); return; }
+  const wk = currentWeekKey();
+  if (!weekPlan[wk]) weekPlan[wk] = {};
+  const { day, meal } = boardTarget;
+  if (!weekPlan[wk][day]) weekPlan[wk][day] = {};
+  const cur = normSlot(weekPlan[wk][day][meal]);
+  let ids = cur.skip ? [] : cur.ids.slice();
+  if (ids.includes(menu.id)) { toast('すでに入っています'); return; }
+  if (!isSideDish(menu)) {
+    // 主菜は1コマ1品：すでに主菜があれば入れ替え
+    ids = ids.filter(id => isSideDish(getMenuById(id)) || !getMenuById(id));
+    ids.unshift(menu.id);
+  } else ids.push(menu.id);
+  weekPlan[wk][day][meal] = ids;
+  save('weekPlan', weekPlan);
+  toast(`${DAY_NAMES[day]}曜の${meal === 'lunch' ? '昼' : '夜'}に「${menu.name}」`);
+  if (!isSideDish(menu)) boardTarget = nextEmptySlot(weekPlan[wk], boardTarget) || boardTarget;
+  renderBoard();
+}
+
 function getFreezeWarnings(menu, dayIdx) {
   if (!menu.ingredients) return [];
   return menu.ingredients
@@ -1187,10 +1727,8 @@ function getFreezeWarnings(menu, dayIdx) {
 }
 
 function randomFill() {
-  if (menus.length === 0) { toast('先にメニューを登録してください'); return; }
-  const fillCat = document.getElementById('fill-category').value;
-  const pool = fillCat ? menus.filter(m => m.category === fillCat) : menus;
-  if (pool.length === 0) { toast(`「${fillCat}」のメニューがありません`); return; }
+  const pool = menus.filter(m => !isSideDish(m));
+  if (pool.length === 0) { toast('先にメニュー（主菜）を登録してください'); return; }
   const wk = currentWeekKey();
   if (!weekPlan[wk]) weekPlan[wk] = {};
   const plan = weekPlan[wk];
@@ -1200,10 +1738,16 @@ function randomFill() {
   const ss = pool.filter(m => !recentIds.has(m.id) && hasShortShelf(m));
   const nm = pool.filter(m => !recentIds.has(m.id) && !hasShortShelf(m));
   const fb = pool.filter(m => recentIds.has(m.id));
+  // 週の中ですでに使った主菜の分類を数え、少ない分類を優先（鶏ばかり…を防ぐ）
+  const catCount = {};
+  weekSlots(plan).forEach(sl => normSlot((plan[sl.day] || {})[sl.meal]).ids.forEach(id => {
+    const m = getMenuById(id); if (m && !isSideDish(m)) catCount[m.category] = (catCount[m.category] || 0) + 1;
+  }));
+  let prevCat = null;
   function pickFrom(pools) {
     for (const p of pools) {
       if (p.length > 0) {
-        const weights = p.map(m => m.favorite ? 2 : 1);
+        const weights = p.map(m => (m.favorite ? 2 : 1) / (1 + (catCount[m.category] || 0) * 1.5) * (m.category === prevCat ? 0.2 : 1));
         let r = Math.random() * weights.reduce((a,b) => a+b, 0);
         let idx = 0;
         while (idx < p.length - 1 && (r -= weights[idx]) > 0) idx++;
@@ -1212,19 +1756,24 @@ function randomFill() {
     }
     return null;
   }
-  for (let day = 0; day < 7; day++) {
-    if (!plan[day]) plan[day] = {};
-    MEAL_TYPES.forEach(mt => {
-      const cur = normSlot(plan[day][mt.key]);
-      if (cur.skip || cur.ids.length > 0) return;
-      const menu = day <= 2 ? pickFrom([ss, nm, fb]) : pickFrom([nm, ss, fb]);
-      if (menu) plan[day][mt.key] = [menu.id];
-    });
-  }
+  let added = 0;
+  weekSlots(plan).forEach(sl => {
+    if (!plan[sl.day]) plan[sl.day] = {};
+    const cur = normSlot(plan[sl.day][sl.meal]);
+    if (cur.skip) return;
+    const main = cur.ids.map(getMenuById).find(m => m && !isSideDish(m));
+    if (main) { prevCat = main.category; return; }
+    const menu = sl.day <= 2 ? pickFrom([ss, nm, fb]) : pickFrom([nm, ss, fb]);
+    if (menu) {
+      plan[sl.day][sl.meal] = [menu.id].concat(cur.ids);
+      catCount[menu.category] = (catCount[menu.category] || 0) + 1;
+      prevCat = menu.category; added++;
+    }
+  });
   weekPlan[wk] = plan;
   save('weekPlan', weekPlan);
   renderCalendar();
-  toast('🎲 空いているコマを埋めました');
+  toast(added ? `🎲 空いているコマに主菜を${added}品入れました` : '空いているコマはありません');
 }
 
 function toggleSkip(dayIdx, mealKey) {
@@ -1289,7 +1838,7 @@ function renderSelectList() {
     div.innerHTML =
       (m.image ? imgTag(m.image, 'select-thumb') : '<span class="select-thumb">🍽</span>') +
       `<span style="flex:1;font-weight:600;">${m.favorite ? '★ ' : ''}${esc(m.name)}</span>` +
-      (m.category ? `<span class="tag tag-menu-cat">${esc(m.category)}</span>` : '') +
+      menuCatTag(m.category) +
       (isRecent ? '<span style="font-size:0.7rem;color:var(--accent);">最近</span>' : '');
     div.onclick = () => selectMeal(m.id);
     list.appendChild(div);
@@ -1333,7 +1882,7 @@ function openDetailModal(menuId) {
     ${m.image ? imgTag(m.image, '', 'style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:12px;"') : ''}
     <div style="font-size:1.1rem;font-weight:700;margin-bottom:8px;">${m.favorite ? '★ ' : ''}${esc(m.name)}</div>
     <div class="row" style="gap:6px;margin-bottom:10px;">
-      ${m.category ? `<span class="tag tag-menu-cat">${esc(m.category)}</span>` : ''}
+      ${menuCatTag(m.category)}
       ${m.servings ? `<span class="tag">${m.servings}人分</span>` : ''}
       ${stats.count ? `<span class="tag">🍳 ${stats.count}回（最終 ${stats.last.slice(5).replace('-','/')}）</span>` : ''}
     </div>
@@ -1392,21 +1941,22 @@ function openMenuModal(menuId) {
   document.getElementById('ingredient-list').innerHTML = '';
   document.getElementById('fetch-status').textContent = '';
   document.getElementById('fetch-status').className = 'fetch-status';
-  document.getElementById('menu-cat-datalist').innerHTML =
-    allMenuCategories().map(c => `<option value="${esc(c)}">`).join('');
+  document.getElementById('menu-category').innerHTML =
+    MENU_CATEGORIES.map(c => `<option value="${c}">${MENU_CAT_STYLE[c].emoji} ${c}${c === '副菜' ? '' : '（主菜）'}</option>`).join('');
   ingredientCount = 0;
   const set = (id, v) => document.getElementById(id).value = v;
   if (menuId) {
     const m = getMenuById(menuId);
     document.getElementById('menu-modal-title').textContent = 'メニューを編集';
-    set('edit-menu-id', menuId); set('menu-name', m.name); set('menu-category', m.category || '');
+    set('edit-menu-id', menuId); set('menu-name', m.name); set('menu-category', MENU_CATEGORIES.includes(m.category) ? m.category : 'その他');
     set('menu-servings', m.servings || ''); set('menu-url', m.recipeUrl || '');
     set('menu-memo', m.memo || ''); set('menu-steps', (m.steps || []).join('\n'));
     setMenuImage(m.image || '');
     (m.ingredients || []).forEach(addIngredientRow);
   } else {
     document.getElementById('menu-modal-title').textContent = 'メニューを追加';
-    ['edit-menu-id','menu-name','menu-category','menu-servings','menu-url','menu-memo','menu-steps'].forEach(id => set(id, ''));
+    ['edit-menu-id','menu-name','menu-servings','menu-url','menu-memo','menu-steps'].forEach(id => set(id, ''));
+    set('menu-category', menuCatFilter && MENU_CATEGORIES.includes(menuCatFilter) ? menuCatFilter : 'その他');
     setMenuImage('');
     addIngredientRow();
   }
@@ -1441,6 +1991,11 @@ function applyFetched(d) {
       d.ingredients.forEach(line => addIngredientRow(typeof line === 'string' ? parseIngredientLine(line) : line));
       d._added = d.ingredients.length;
     }
+  }
+  // 新規登録なら、料理名と材料から分類（鶏・豚・牛・魚…）を自動で選ぶ
+  if (!document.getElementById('edit-menu-id').value) {
+    const ings = (d.ingredients || []).map(l => typeof l === 'string' ? parseIngredientLine(l) : l);
+    document.getElementById('menu-category').value = guessMenuCategory(nameEl.value, ings);
   }
 }
 function summarizeFetched(d) {
@@ -1524,7 +2079,7 @@ function saveMenu() {
   const editId = document.getElementById('edit-menu-id').value;
   const fields = {
     name, ingredients,
-    category: document.getElementById('menu-category').value.trim(),
+    category: document.getElementById('menu-category').value || 'その他',
     servings: Number(document.getElementById('menu-servings').value) || null,
     recipeUrl: document.getElementById('menu-url').value.trim(),
     image: document.getElementById('menu-image').value,
@@ -1539,7 +2094,7 @@ function saveMenu() {
   }
   save('menus', menus);
   closeMenuModal();
-  showPage('menus');
+  rerenderActive();
   toast('保存しました');
 }
 function toggleFavorite(menuId) {
@@ -1561,9 +2116,8 @@ let menuCatFilter = '';
 function setMenuCatFilter(cat) { menuCatFilter = cat; renderMenuList(); }
 function renderMenuList() {
   const chips = document.getElementById('menu-cat-chips');
-  const cats = [...new Set(menus.map(m => m.category).filter(Boolean))];
   chips.innerHTML = [`<button class="chip ${menuCatFilter===''?'active':''}" onclick="setMenuCatFilter('')">すべて (${menus.length})</button>`]
-    .concat(cats.map(c => `<button class="chip ${menuCatFilter===c?'active':''}" onclick="setMenuCatFilter('${escArg(c)}')">${esc(c)}</button>`))
+    .concat(MENU_CATEGORIES.map(c => `<button class="chip ${menuCatFilter===c?'active':''}" onclick="setMenuCatFilter('${c}')">${MENU_CAT_STYLE[c].emoji} ${c} (${menus.filter(m => m.category === c).length})</button>`))
     .join('');
 
   const q = (document.getElementById('menu-search').value || '').toLowerCase();
@@ -1589,7 +2143,7 @@ function renderMenuList() {
           <span class="clickable" onclick="openDetailModal('${escArg(m.id)}')">${esc(m.name)}</span>
         </div>
         <div class="menu-item-meta">
-          ${m.category ? `<span class="tag tag-menu-cat">${esc(m.category)}</span> ` : ''}
+          ${menuCatTag(m.category)} 
           ${m.servings ? `${m.servings}人分・` : ''}食材 ${(m.ingredients||[]).length}種
           ${(m.steps||[]).length ? `・作り方${m.steps.length}手順` : ''}
           ${shortShelf.length ? `・<span style="color:var(--accent)">⚡日持ち短め${shortShelf.length}</span>` : ''}
@@ -1651,7 +2205,7 @@ function renderShopping() {
   let scalingUsed = false;
   for (let day = 0; day < 7; day++) {
     const dayData = plan[day] || {};
-    MEAL_TYPES.forEach(mt => {
+    mealsForDay(day, dayData).forEach(mt => {
       normSlot(dayData[mt.key]).ids.forEach(menuId => {
         const menu = getMenuById(menuId);
         if (!menu) return;
@@ -1885,8 +2439,10 @@ function openSettings() {
   document.getElementById('setting-netsuper').value = settings.netSuperBase || DEFAULT_SETTINGS.netSuperBase;
   const info = document.getElementById('storage-info');
   info.textContent = `メニュー ${menus.length}件・調理履歴 ${cookHistory.length}件・在庫 ${stockItems.length}件` +
-    (serverMode ? '／Macのサーバーと同期中' : '／この端末に保存');
+    (cloud.ready ? '／家族と共有中' : serverMode ? '／Macのサーバーと同期中' : '／この端末に保存') + `　［アプリ ${APP_VERSION}］`;
+  renderCloudPanel();
   openModal('settings-modal');
+  document.querySelector('#settings-modal .modal-body').scrollTop = 0;
 }
 function closeSettings() { closeModal('settings-modal'); }
 function saveSettings() {
@@ -1918,7 +2474,8 @@ function importData(input) {
       if (!d || !Array.isArray(d.menus)) throw new Error('形式が違います');
       if (!confirm(`メニュー${d.menus.length}件のデータを取り込みます。\n今のデータは置き換わります。よろしいですか？`)) return;
       applyAll(d);
-      if (serverMode) pushToServer();
+      if (cloud.ready) STORE_KEYS.forEach(k => cloudQueue(k));
+      else if (serverMode) pushToServer();
       showPage('calendar');
       toast('データを取り込みました');
     } catch (e) { alert('取り込めませんでした: ' + e.message); }

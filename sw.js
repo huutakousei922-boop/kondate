@@ -1,7 +1,7 @@
 // 画面のキャッシュ（ネット優先・失敗時はキャッシュ＝オフラインでも開ける）
 // api/ と外部サイトへの通信はキャッシュしない
-const CACHE = 'kondate-v2';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'kondate-v3';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './firebase-sdk.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(() => {}));
